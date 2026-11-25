@@ -1,0 +1,56 @@
+{"MessageType": "ShipStaticData", "MetaData": {"MMSI": 367001111, "ShipName": "BLUE HERON"}, "Message": {"ShipStaticData": {"Name": "BLUE HERON", "Type": 36}}}
+{"MessageType": "ShipStaticData", "MetaData": {"MMSI": 367002222, "ShipName": "WSF TACOMA"}, "Message": {"ShipStaticData": {"Name": "WSF TACOMA", "Type": 60}}}
+{"MessageType": "ShipStaticData", "MetaData": {"MMSI": 367003333, "ShipName": "NORTHERN QUEST"}, "Message": {"ShipStaticData": {"Name": "NORTHERN QUEST", "Type": 30}}}
+{"MessageType": "ShipStaticData", "MetaData": {"MMSI": 367004444, "ShipName": "SEA OTTER"}, "Message": {"ShipStaticData": {"Name": "SEA OTTER", "Type": 37}}}
+{"MessageType": "ShipStaticData", "MetaData": {"MMSI": 538005555, "ShipName": "MAERSK KENSINGTON"}, "Message": {"ShipStaticData": {"Name": "MAERSK KENSINGTON", "Type": 70}}}
+{"MessageType": "ShipStaticData", "MetaData": {"MMSI": 367006666, "ShipName": "FOSS ARTHUR"}, "Message": {"ShipStaticData": {"Name": "FOSS ARTHUR", "Type": 52}}}
+{"MessageType": "ShipStaticData", "MetaData": {"MMSI": 367007777, "ShipName": "LADY GRACE"}, "Message": {"ShipStaticData": {"Name": "LADY GRACE", "Type": 36}}}
+{"MessageType": "ShipStaticData", "MetaData": {"MMSI": 367008888, "ShipName": "CG 45631"}, "Message": {"ShipStaticData": {"Name": "CG 45631", "Type": 55}}}
+{"MessageType": "PositionReport", "MetaData": {"MMSI": 367001111, "ShipName": "BLUE HERON"}, "Message": {"PositionReport": {"Latitude": 47.7012, "Longitude": -122.4521, "Sog": 4.2, "Cog": 190}}}
+{"MessageType": "PositionReport", "MetaData": {"MMSI": 367002222, "ShipName": "WSF TACOMA"}, "Message": {"PositionReport": {"Latitude": 47.6205, "Longitude": -122.441, "Sog": 17.1, "Cog": 95}}}
+{"MessageType": "PositionReport", "MetaData": {"MMSI": 367003333, "ShipName": "NORTHERN QUEST"}, "Message": {"PositionReport": {"Latitude": 47.66, "Longitude": -122.48, "Sog": 0.1, "Cog": 0}}}
+{"MessageType": "PositionReport", "MetaData": {"MMSI": 367004444, "ShipName": "SEA OTTER"}, "Message": {"PositionReport": {"Latitude": 47.58, "Longitude": -122.46, "Sog": 6.5, "Cog": 350}}}
+{"MessageType": "PositionReport", "MetaData": {"MMSI": 538005555, "ShipName": "MAERSK KENSINGTON"}, "Message": {"PositionReport": {"Latitude": 47.64, "Longitude": -122.43, "Sog": 11.0, "Cog": 170}}}
+{"MessageType": "PositionReport", "MetaData": {"MMSI": 367006666, "ShipName": "FOSS ARTHUR"}, "Message": {"PositionReport": {"Latitude": 47.595, "Longitude": -122.37, "Sog": 8.2, "Cog": 20}}}
+{"MessageType": "PositionReport", "MetaData": {"MMSI": 367007777, "ShipName": "LADY GRACE"}, "Message": {"PositionReport": {"Latitude": 47.74, "Longitude": -122.41, "Sog": 5.0, "Cog": 220}}}
+{"MessageType": "PositionReport", "MetaData": {"MMSI": 367008888, "ShipName": "CG 45631"}, "Message": {"PositionReport": {"Latitude": 47.655, "Longitude": -122.39, "Sog": 22.0, "Cog": 300}}}
+{"MessageType": "PositionReport", "MetaData": {"MMSI": 367001111, "ShipName": "BLUE HERON"}, "Message": {"PositionReport": {"Latitude": 47.70058, "Longitude": -122.45221, "Sog": 4.2, "Cog": 190}}}
+{"MessageType": "PositionReport", "MetaData": {"MMSI": 367002222, "ShipName": "WSF TACOMA"}, "Message": {"PositionReport": {"Latitude": 47.62028, "Longitude": -122.43844, "Sog": 17.1, "Cog": 95}}}
+{"MessageType": "PositionReport", "MetaData": {"MMSI": 367003333, "ShipName": "NORTHERN QUEST"}, "Message": {"PositionReport": {"Latitude": 47.66001, "Longitude": -122.48, "Sog": 0.1, "Cog": 0}}}
+{"MessageType": "PositionReport", "MetaData": {"MMSI": 367004444, "ShipName": "SEA OTTER"}, "Message": {"PositionReport": {"Latitude": 47.58096, "Longitude": -122.46017, "Sog": 6.5, "Cog": 350}}}
+{"MessageType": "PositionReport", "MetaData": {"MMSI": 538005555, "ShipName": "MAERSK KENSINGTON"}, "Message": {"PositionReport": {"Latitude": 47.63838, "Longitude": -122.42971, "Sog": 11.0, "Cog": 170}}}
+{"MessageType": "PositionReport", "MetaData": {"MMSI": 367006666, "ShipName": "FOSS ARTHUR"}, "Message": {"PositionReport": {"Latitude": 47.59616, "Longitude": -122.36958, "Sog": 8.2, "Cog": 20}}}
+{"MessageType": "PositionReport", "MetaData": {"MMSI": 367007777, "ShipName": "LADY GRACE"}, "Message": {"PositionReport": {"Latitude": 47.73943, "Longitude": -122.41048, "Sog": 5.0, "Cog": 220}}}
+{"MessageType": "PositionReport", "MetaData": {"MMSI": 367008888, "ShipName": "CG 45631"}, "Message": {"PositionReport": {"Latitude": 47.65665, "Longitude": -122.39286, "Sog": 22.0, "Cog": 300}}}
+{"MessageType": "PositionReport", "MetaData": {"MMSI": 367001111, "ShipName": "BLUE HERON"}, "Message": {"PositionReport": {"Latitude": 47.69996, "Longitude": -122.45232, "Sog": 4.2, "Cog": 190}}}
+{"MessageType": "PositionReport", "MetaData": {"MMSI": 367002222, "ShipName": "WSF TACOMA"}, "Message": {"PositionReport": {"Latitude": 47.62005, "Longitude": -122.43589, "Sog": 17.1, "Cog": 95}}}
+{"MessageType": "PositionReport", "MetaData": {"MMSI": 367003333, "ShipName": "NORTHERN QUEST"}, "Message": {"PositionReport": {"Latitude": 47.66003, "Longitude": -122.48, "Sog": 0.1, "Cog": 0}}}
+{"MessageType": "PositionReport", "MetaData": {"MMSI": 367004444, "ShipName": "SEA OTTER"}, "Message": {"PositionReport": {"Latitude": 47.58192, "Longitude": -122.46034, "Sog": 6.5, "Cog": 350}}}
+{"MessageType": "PositionReport", "MetaData": {"MMSI": 538005555, "ShipName": "MAERSK KENSINGTON"}, "Message": {"PositionReport": {"Latitude": 47.63675, "Longitude": -122.42943, "Sog": 11.0, "Cog": 170}}}
+{"MessageType": "PositionReport", "MetaData": {"MMSI": 367006666, "ShipName": "FOSS ARTHUR"}, "Message": {"PositionReport": {"Latitude": 47.59731, "Longitude": -122.36916, "Sog": 8.2, "Cog": 20}}}
+{"MessageType": "PositionReport", "MetaData": {"MMSI": 367007777, "ShipName": "LADY GRACE"}, "Message": {"PositionReport": {"Latitude": 47.73885, "Longitude": -122.41096, "Sog": 5.0, "Cog": 220}}}
+{"MessageType": "PositionReport", "MetaData": {"MMSI": 367008888, "ShipName": "CG 45631"}, "Message": {"PositionReport": {"Latitude": 47.6583, "Longitude": -122.39572, "Sog": 22.0, "Cog": 300}}}
+{"MessageType": "PositionReport", "MetaData": {"MMSI": 367001111, "ShipName": "BLUE HERON"}, "Message": {"PositionReport": {"Latitude": 47.69934, "Longitude": -122.45243, "Sog": 4.2, "Cog": 190}}}
+{"MessageType": "PositionReport", "MetaData": {"MMSI": 367002222, "ShipName": "WSF TACOMA"}, "Message": {"PositionReport": {"Latitude": 47.61983, "Longitude": -122.43333, "Sog": 17.1, "Cog": 95}}}
+{"MessageType": "PositionReport", "MetaData": {"MMSI": 367003333, "ShipName": "NORTHERN QUEST"}, "Message": {"PositionReport": {"Latitude": 47.66004, "Longitude": -122.48, "Sog": 0.1, "Cog": 0}}}
+{"MessageType": "PositionReport", "MetaData": {"MMSI": 367004444, "ShipName": "SEA OTTER"}, "Message": {"PositionReport": {"Latitude": 47.58288, "Longitude": -122.46051, "Sog": 6.5, "Cog": 350}}}
+{"MessageType": "PositionReport", "MetaData": {"MMSI": 538005555, "ShipName": "MAERSK KENSINGTON"}, "Message": {"PositionReport": {"Latitude": 47.63513, "Longitude": -122.42914, "Sog": 11.0, "Cog": 170}}}
+{"MessageType": "PositionReport", "MetaData": {"MMSI": 367006666, "ShipName": "FOSS ARTHUR"}, "Message": {"PositionReport": {"Latitude": 47.59847, "Longitude": -122.36874, "Sog": 8.2, "Cog": 20}}}
+{"MessageType": "PositionReport", "MetaData": {"MMSI": 367007777, "ShipName": "LADY GRACE"}, "Message": {"PositionReport": {"Latitude": 47.73828, "Longitude": -122.41145, "Sog": 5.0, "Cog": 220}}}
+{"MessageType": "PositionReport", "MetaData": {"MMSI": 367008888, "ShipName": "CG 45631"}, "Message": {"PositionReport": {"Latitude": 47.65995, "Longitude": -122.39857, "Sog": 22.0, "Cog": 300}}}
+{"MessageType": "PositionReport", "MetaData": {"MMSI": 367001111, "ShipName": "BLUE HERON"}, "Message": {"PositionReport": {"Latitude": 47.69872, "Longitude": -122.45254, "Sog": 4.2, "Cog": 190}}}
+{"MessageType": "PositionReport", "MetaData": {"MMSI": 367002222, "ShipName": "WSF TACOMA"}, "Message": {"PositionReport": {"Latitude": 47.61961, "Longitude": -122.43078, "Sog": 17.1, "Cog": 95}}}
+{"MessageType": "PositionReport", "MetaData": {"MMSI": 367003333, "ShipName": "NORTHERN QUEST"}, "Message": {"PositionReport": {"Latitude": 47.66006, "Longitude": -122.48, "Sog": 0.1, "Cog": 0}}}
+{"MessageType": "PositionReport", "MetaData": {"MMSI": 367004444, "ShipName": "SEA OTTER"}, "Message": {"PositionReport": {"Latitude": 47.58384, "Longitude": -122.46068, "Sog": 6.5, "Cog": 350}}}
+{"MessageType": "PositionReport", "MetaData": {"MMSI": 538005555, "ShipName": "MAERSK KENSINGTON"}, "Message": {"PositionReport": {"Latitude": 47.6335, "Longitude": -122.42885, "Sog": 11.0, "Cog": 170}}}
+{"MessageType": "PositionReport", "MetaData": {"MMSI": 367006666, "ShipName": "FOSS ARTHUR"}, "Message": {"PositionReport": {"Latitude": 47.59962, "Longitude": -122.36832, "Sog": 8.2, "Cog": 20}}}
+{"MessageType": "PositionReport", "MetaData": {"MMSI": 367007777, "ShipName": "LADY GRACE"}, "Message": {"PositionReport": {"Latitude": 47.7377, "Longitude": -122.41193, "Sog": 5.0, "Cog": 220}}}
+{"MessageType": "PositionReport", "MetaData": {"MMSI": 367008888, "ShipName": "CG 45631"}, "Message": {"PositionReport": {"Latitude": 47.6616, "Longitude": -122.40143, "Sog": 22.0, "Cog": 300}}}
+{"MessageType": "PositionReport", "MetaData": {"MMSI": 367001111, "ShipName": "BLUE HERON"}, "Message": {"PositionReport": {"Latitude": 47.6981, "Longitude": -122.45265, "Sog": 4.2, "Cog": 190}}}
+{"MessageType": "PositionReport", "MetaData": {"MMSI": 367002222, "ShipName": "WSF TACOMA"}, "Message": {"PositionReport": {"Latitude": 47.61938, "Longitude": -122.42822, "Sog": 17.1, "Cog": 95}}}
+{"MessageType": "PositionReport", "MetaData": {"MMSI": 367003333, "ShipName": "NORTHERN QUEST"}, "Message": {"PositionReport": {"Latitude": 47.66007, "Longitude": -122.48, "Sog": 0.1, "Cog": 0}}}
+{"MessageType": "PositionReport", "MetaData": {"MMSI": 367004444, "ShipName": "SEA OTTER"}, "Message": {"PositionReport": {"Latitude": 47.5848, "Longitude": -122.46085, "Sog": 6.5, "Cog": 350}}}
+{"MessageType": "PositionReport", "MetaData": {"MMSI": 538005555, "ShipName": "MAERSK KENSINGTON"}, "Message": {"PositionReport": {"Latitude": 47.63188, "Longitude": -122.42857, "Sog": 11.0, "Cog": 170}}}
+{"MessageType": "PositionReport", "MetaData": {"MMSI": 367006666, "ShipName": "FOSS ARTHUR"}, "Message": {"PositionReport": {"Latitude": 47.60078, "Longitude": -122.3679, "Sog": 8.2, "Cog": 20}}}
+{"MessageType": "PositionReport", "MetaData": {"MMSI": 367007777, "ShipName": "LADY GRACE"}, "Message": {"PositionReport": {"Latitude": 47.73713, "Longitude": -122.41241, "Sog": 5.0, "Cog": 220}}}
+{"MessageType": "PositionReport", "MetaData": {"MMSI": 367008888, "ShipName": "CG 45631"}, "Message": {"PositionReport": {"Latitude": 47.66325, "Longitude": -122.40429, "Sog": 22.0, "Cog": 300}}}

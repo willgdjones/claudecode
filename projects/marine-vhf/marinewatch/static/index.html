@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MarineWatch</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root {
+    --bg: #0b1420; --panel: #111d2c; --line: #1f3047; --text: #e6edf5; --muted: #8aa0b8;
+    --mayday: #ff4d4f; --pan: #ffa940; --securite: #40a9ff; --vessel: #5cdbd3;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  .app { display: grid; grid-template-columns: 1fr 380px; height: 100vh; }
+  #map { height: 100%; background: #0e1a28; }
+  .dark-tiles { filter: invert(1) hue-rotate(190deg) brightness(.85) contrast(.9) saturate(.6); }
+  aside { background: var(--panel); border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+  header { padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px; }
+  header h1 { font-size: 16px; margin: 0; letter-spacing: .3px; }
+  .live { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 6px; margin-left: auto; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #52c41a; box-shadow: 0 0 8px #52c41a; }
+  .dot.off { background: #666; box-shadow: none; }
+  h2 { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin: 14px 16px 8px; }
+  #incidents { padding: 0 12px; max-height: 45%; overflow: auto; }
+  .inc { border: 1px solid var(--line); border-left: 4px solid var(--muted); border-radius: 6px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer; }
+  .inc.mayday { border-left-color: var(--mayday); } .inc.pan_pan { border-left-color: var(--pan); } .inc.securite { border-left-color: var(--securite); }
+  .inc .tag { font-size: 11px; font-weight: 700; letter-spacing: .5px; }
+  .inc.mayday .tag { color: var(--mayday); } .inc.pan_pan .tag { color: var(--pan); } .inc.securite .tag { color: var(--securite); }
+  .inc .sum { margin-top: 2px; } .inc .meta { color: var(--muted); font-size: 12px; margin-top: 4px; }
+  .inc.drill { opacity: .55; }
+  .inc.flash { animation: flash 1.2s ease-out 3; }
+  @keyframes flash { 0% { background: rgba(255,77,79,.35);} 100% { background: transparent; } }
+  #feed { flex: 1; overflow: auto; padding: 0 16px 16px; min-height: 0; }
+  .tx { padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .tx .when { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .tx.hit { color: #fff; } .tx.hit .when { color: var(--mayday); }
+  .empty { color: var(--muted); font-size: 13px; padding: 4px 4px 12px; }
+  .vessel-icon { color: var(--vessel); font-size: 14px; text-shadow: 0 0 3px #000; }
+  .pulse { width: 22px; height: 22px; border-radius: 50%; background: var(--mayday); opacity: .9; box-shadow: 0 0 0 0 rgba(255,77,79,.7); animation: pulse 1.6s infinite; }
+  .pulse.pan_pan { background: var(--pan); }
+  @keyframes pulse { 70% { box-shadow: 0 0 0 22px rgba(255,77,79,0);} 100% { box-shadow: 0 0 0 0 rgba(255,77,79,0);} }
+  .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--panel); color: var(--text); }
+  @media (max-width: 800px) { .app { grid-template-columns: 1fr; grid-template-rows: 50vh 50vh; } aside { border-left: 0; border-top: 1px solid var(--line); } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div id="map"></div>
+  <aside>
+    <header><h1>⚓ MarineWatch</h1><span class="live"><span class="dot off" id="dot"></span><span id="status">connecting</span></span></header>
+    <h2>Incidents</h2>
+    <div id="incidents"><div class="empty">No safety calls yet.</div></div>
+    <h2>Channel 16 · live transcript</h2>
+    <div id="feed"><div class="empty">Waiting for traffic…</div></div>
+  </aside>
+</div>
+<script>
+const map = L.map('map', { zoomControl: true }).setView([47.65, -122.45], 11);
+// Prototype tiles: OSM standard, darkened in CSS. Production: a paid/nautical
+// tile provider (OSM's tile policy forbids app-scale traffic).
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '&copy; OpenStreetMap contributors', maxZoom: 18, className: 'dark-tiles' }).addTo(map);
+
+const vesselMarkers = new Map(), incidentMarkers = new Map();
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const label = u => ({mayday: 'MAYDAY', pan_pan: 'PAN-PAN', securite: 'SECURITE'}[u] || u);
+const time = t => new Date(t * 1000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', second: '2-digit'});
+
+function vesselIcon(cog) {
+  return L.divIcon({ className: '', iconSize: [16, 16],
+    html: `<div class="vessel-icon" style="transform: rotate(${(cog || 0)}deg)">▲</div>` });
+}
+
+async function refreshVessels() {
+  const vs = await fetch('/api/vessels').then(r => r.json()).catch(() => []);
+  for (const v of vs) {
+    const html = `<b>${esc(v.name || 'Unknown')}</b><br>MMSI ${v.mmsi}<br>${v.sog ?? '–'} kn · ${v.cog ?? '–'}°`;
+    let m = vesselMarkers.get(v.mmsi);
+    if (!m) { m = L.marker([v.lat, v.lon], { icon: vesselIcon(v.cog) }).bindPopup(html).addTo(map); vesselMarkers.set(v.mmsi, m); }
+    else { m.setLatLng([v.lat, v.lon]).setIcon(vesselIcon(v.cog)).setPopupContent(html); }
+  }
+}
+
+async function refreshIncidents(flashId) {
+  const incs = await fetch('/api/incidents').then(r => r.json()).catch(() => []);
+  const el = document.getElementById('incidents');
+  if (!incs.length) return;
+  el.innerHTML = incs.map(i => {
+    const last = i.events[i.events.length - 1];
+    const h = i.events.find(e => e.lat != null) || last;
+    const ais = i.events.map(e => e.matched_vessel).find(Boolean);
+    const meta = [time(i.opened_at), `${i.events.length} call${i.events.length > 1 ? 's' : ''}`,
+      ais ? `AIS ${ais.mmsi}` : null, h.lat != null ? `${h.lat.toFixed(3)}, ${h.lon.toFixed(3)}` : (h.location_text || null),
+      last.is_drill ? 'drill' : null].filter(Boolean).join(' · ');
+    return `<div class="inc ${i.urgency} ${last.is_drill ? 'drill' : ''} ${i.id === flashId ? 'flash' : ''}" data-id="${i.id}">
+      <div class="tag">${label(i.urgency)}${last.is_relay ? ' · relay' : ''}</div>
+      <div class="sum">${esc(i.summary)}</div><div class="meta">${esc(meta)}</div></div>`;
+  }).join('');
+  for (const i of incs) {
+    const h = i.events.find(e => e.lat != null);
+    if (!h || i.urgency === 'securite' || h.is_drill) continue;
+    if (!incidentMarkers.has(i.id)) {
+      const mk = L.marker([h.lat, h.lon], { icon: L.divIcon({ className: '', iconSize: [22, 22], html: `<div class="pulse ${i.urgency}"></div>` }) })
+        .bindPopup(`<b>${label(i.urgency)}</b><br>${esc(i.summary)}`).addTo(map);
+      incidentMarkers.set(i.id, mk);
+    }
+  }
+  el.querySelectorAll('.inc').forEach(d => d.onclick = () => {
+    const mk = incidentMarkers.get(+d.dataset.id); if (mk) { map.flyTo(mk.getLatLng(), 13); mk.openPopup(); }
+  });
+}
+
+function addTranscript(t, hit) {
+  const feed = document.getElementById('feed');
+  if (feed.querySelector('.empty')) feed.innerHTML = '';
+  const div = document.createElement('div');
+  div.className = 'tx' + (hit ? ' hit' : '');
+  div.innerHTML = `<div class="when">${time(t.started_at)} · ch${esc(t.channel)}</div>${esc(t.text)}`;
+  feed.prepend(div);
+  while (feed.children.length > 200) feed.lastChild.remove();
+}
+
+function connect() {
+  const es = new EventSource('/api/stream');
+  const dot = document.getElementById('dot'), st = document.getElementById('status');
+  es.onopen = () => { dot.classList.remove('off'); st.textContent = 'live'; };
+  es.onerror = () => { dot.classList.add('off'); st.textContent = 'reconnecting'; };
+  es.addEventListener('transcript', e => addTranscript(JSON.parse(e.data), /may\s?day|pan.?pan|s[ae]curit/i.test(JSON.parse(e.data).text)));
+  es.addEventListener('event', e => {
+    const ev = JSON.parse(e.data);
+    refreshIncidents(ev.new_incident ? ev.incident_id : null).then(() => {
+      if (ev.new_incident && ev.should_alert && ev.lat != null) map.flyTo([ev.lat, ev.lon], 13);
+    });
+    if (ev.new_incident && ev.should_alert && 'Notification' in window && Notification.permission === 'granted')
+      new Notification(label(ev.urgency), { body: ev.summary });
+  });
+}
+
+fetch('/api/transcripts').then(r => r.json()).then(ts => ts.reverse().forEach(t => addTranscript(t, false))).catch(() => {});
+refreshVessels(); refreshIncidents(); setInterval(refreshVessels, 3000);
+if ('Notification' in window && Notification.permission === 'default') document.body.addEventListener('click', () => Notification.requestPermission(), { once: true });
+connect();
+</script>
+</body>
+</html>
