@@ -99,20 +99,21 @@ def roof_tile():
     m.diffuse_color = (0.5, 0.26, 0.16, 1)
     return m
 
-def oak_floor(name='Floor_Oak', light=1.0):
-    """Wide-plank oiled oak; boards run along world Y (planks 2.2 m x 0.22 m), grain streaks along the boards."""
+def oak_floor(name='Floor_Oak', light=1.0, along='y'):
+    """Wide-plank oiled oak; boards run along world `along` (planks 2.2 m x 0.22 m), grain streaks along the boards."""
     m, nt = _new(name)
     if nt is None: return m
     b = _bsdf(nt)
     tc = nt.nodes.new('ShaderNodeTexCoord')
     sep = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(tc.outputs['Object'], sep.inputs[0])
     sw = nt.nodes.new('ShaderNodeCombineXYZ')
-    nt.links.new(sep.outputs[1], sw.inputs[0]); nt.links.new(sep.outputs[0], sw.inputs[1]); nt.links.new(sep.outputs[2], sw.inputs[2])
+    a_, b_ = (1, 0) if along == 'y' else (0, 1)
+    nt.links.new(sep.outputs[a_], sw.inputs[0]); nt.links.new(sep.outputs[b_], sw.inputs[1]); nt.links.new(sep.outputs[2], sw.inputs[2])
     t = nt.nodes.new('ShaderNodeTexBrick'); t.offset = 0.37; t.offset_frequency = 1; t.inputs['Scale'].default_value = 1.0
     t.inputs['Brick Width'].default_value = 2.2; t.inputs['Row Height'].default_value = 0.22
     t.inputs['Mortar Size'].default_value = 0.0012; t.inputs['Bias'].default_value = 0.0
-    t.inputs['Color1'].default_value = (0.47 * light, 0.22 * light, 0.075 * light, 1)
-    t.inputs['Color2'].default_value = (0.56 * light, 0.28 * light, 0.10 * light, 1)
+    t.inputs['Color1'].default_value = (0.44 * light, 0.235 * light, 0.095 * light, 1)
+    t.inputs['Color2'].default_value = (0.52 * light, 0.295 * light, 0.125 * light, 1)
     t.inputs['Mortar'].default_value = (0.20, 0.11, 0.05, 1)
     nt.links.new(sw.outputs[0], t.inputs['Vector'])
     # grain: noise stretched along the boards
@@ -230,7 +231,7 @@ def grass():
 
 def all_core():
     return dict(render=render_white(), brick=brick(), tile=roof_tile(), paint=paint(),
-                ceiling=paint('Paint_Ceiling', (0.92, 0.92, 0.91)), oak=oak_floor(), carpet=carpet(),
+                ceiling=paint('Paint_Ceiling', (0.92, 0.92, 0.91)), oak=oak_floor(), oak_x=oak_floor('Floor_Oak_X', along='x'), carpet=carpet(),
                 ptile=tiles(), glass=glass(), joinery=joinery(), white=white_wood(), stone=stone(),
                 lead=lead(), zinc=zinc(), alu=alu_grey(), black=black_metal(), timber=stain_wood(),
                 paving=paving(), patio=patio(), grass=grass(),

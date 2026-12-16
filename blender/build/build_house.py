@@ -80,6 +80,10 @@ for n in ('wing_core', 'wing_north', 'wing_south'):
     for ob_ in (RO[n], bpy.data.objects.get('RoofTrim_' + n)):
         if ob_ is None: continue
         G.boolean_diff(ob_, [RF.solid_mesh(RS['principal'], 3.5, 'clip_pr', bpy.context.scene.collection)])
+_wx0, _wy0, _wx1, _wy1 = RS['wing_core'].r
+_mx1 = RS['main'].r[2]
+for ob_ in (RO['main'], bpy.data.objects.get('RoofTrim_main')):
+    G.boolean_diff(ob_, [G.cutter_box('clip_me', _mx1 - 0.001, _wy0, 4.0, _mx1 + 0.6, _wy1, 6.3)])
 # ...and the principal's west eave (soffit, fascia, gutter) would hang inside the wing: trim it back to the wall line
 _px0, _py0, _px1, _py1 = RS['principal'].r
 for ob_ in (RO['principal'], bpy.data.objects.get('RoofTrim_principal')):
@@ -155,14 +159,11 @@ DP = [  # (x, y, z_bottom, z_top, offset to gutter)
 for (x, y, z0, z1, off) in DP: EX.downpipe(bm, x, y, z0, z1, off)
 G.obj_from_bm(bm, 'Downpipes', C_HOUSE, [M['black']])
 
-# light well over the stair: lined shaft from first-floor ceiling to the roof + two rooflights
-lw = P.STAIR_LIGHTWELL
-bm = bmesh.new()
-z_c = L['first']['z'] + L['first']['ceiling']
-G.add_prism(bm, sbox(lw[0] - 0.06, lw[1] - 0.06, lw[2] + 0.06, lw[3] + 0.06).difference(sbox(*lw)), z_c, 7.6, 0)
-G.obj_from_bm(bm, 'Stair_lightwell', C_HOUSE, [M['ceiling']])
+# the landing is open to a coved ceiling under the wing roof (pano 10): glazing low on the north slope over
+# the stair (continuing the tall stair window) and a rooflight over the hall void on the south slope
 for i, (a_, b_) in enumerate(((8.15, 9.05), (9.2, 10.1))):
-    RF.build_rooflight(f'stair_{i}', RS['wing_core'], 'yhi', a_, b_, 0.55, 1.75, M, C_DORM, RO['wing_core'])
+    RF.build_rooflight(f'stair_{i}', RS['wing_core'], 'yhi', a_, b_, 0.32, 1.05, M, C_DORM, RO['wing_core'])
+RF.build_rooflight('hall_void', RS['wing_core'], 'ylo', 8.3, 9.2, 0.40, 1.15, M, C_DORM, RO['wing_core'])
 
 # ---------------------------------------------------------------- interior: second floor, slabs, finishes, stairs
 from lib import interior as IN
@@ -188,7 +189,6 @@ ST.build_floor_slab('Slab_second', s_fp.buffer(-0.005).difference(st_loft['hole'
                     0.288, M['ceiling'], C_HOUSE)
 z_c1 = L['first']['z'] + L['first']['ceiling']
 PB_VAULT = sbox(*wrect('first', 1170, 158, 1281, 312))
-ST.build_floor_slab('Ceiling_first', f_fp.buffer(-0.01).difference(s_fp.buffer(0.01)).difference(sbox(*P.STAIR_LIGHTWELL)).difference(PB_VAULT), z_c1 + 0.05, 0.05, M['ceiling'], C_HOUSE)
 ST.build_floor_slab('Slab_garden_room_join', sbox(17.0, 4.24, 20.3, 10.9).difference(g_fp), -0.012, 0.15, M['slab'], C_HOUSE)
 
 ROOMS_BY_FLOOR = {}
@@ -201,10 +201,33 @@ for fl, (U_, fp_, ob_, info_, z_, zc_, dflt) in {
     IN.paint_walls(ob_, rooms, M, P)
     IN.skirting(f'Skirting_{fl}', rooms, info_, z_, M, C_INT)
     if zc_:
-        IN.downlights(f'Downlights_{fl}', rooms, zc_, M, C_INT, skip=('Sitting Room', 'Principal Bedroom'))
-        IN.cornice(f'Cornice_{fl}', rooms, zc_, M, C_INT, size=0.12 if fl == 'ground' else 0.08, skip=('Principal Bedroom',))
+        IN.downlights(f'Downlights_{fl}', rooms, zc_, M, C_INT, skip=('Sitting Room', 'Principal Bedroom', 'Landing'))
+        IN.cornice(f'Cornice_{fl}', rooms, zc_, M, C_INT, size=0.12 if fl == 'ground' else 0.08, skip=('Principal Bedroom', 'Landing'))
     ROOMS_BY_FLOOR[fl] = rooms
     print(fl, [(r['name'], round(r['poly'].area, 1), r['finish']) for r in rooms])
+
+# first-floor ceilings: flat at 5.45 except the vaulted principal bedroom and the landing, which has a hipped
+# tray ceiling (pano 10) rising from the walls to a flat at COLLAR, with shafts up to the stair/void rooflights
+COLLAR = 6.30
+TRAY = (*P.px_to_world('first', 956, 281), *P.px_to_world('first', 1022, 124))
+ST.build_floor_slab('Ceiling_first', f_fp.buffer(-0.01).difference(s_fp.buffer(0.01)).difference(PB_VAULT).difference(sbox(*TRAY)), z_c1 + 0.05, 0.05, M['ceiling'], C_HOUSE)
+tray = RF.RoofSpec('tray', *TRAY, eave=z_c1, pitch=45, cap=COLLAR)
+for n in ('wing_north', 'wing_south', 'wing_core', 'main'):      # their eaves/soffits must not hang in the tray
+    for ob_ in (RO[n], bpy.data.objects.get('RoofTrim_' + n)):
+        G.boolean_diff(ob_, [RF.solid_mesh(tray, z_c1 - 0.05, 'clip_tr', bpy.context.scene.collection)])
+lv = RF.solid_mesh(tray, z_c1 - 0.05, 'Landing_vault', C_HOUSE)
+for (x0_, y0_, x1_, y1_) in ((8.15, 10.62, 10.10, 11.45), (8.30, 5.95, 9.20, 6.80)):
+    bm = bmesh.new(); G.add_box(bm, x0_, y0_, z_c1 - 0.02, x1_, y1_, 8.0, 0)
+    sh = G.obj_from_bm(bm, 'lv_shaft', bpy.context.scene.collection, [M['ceiling']])
+    G.boolean_diff(sh, [RF.solid_mesh(RF.inner_spec(RS['wing_core']), 3.5, 'clip_lv', bpy.context.scene.collection)], op='INTERSECT')
+    G.boolean_diff(lv, [sh], op='UNION')
+lv.data.materials.clear(); lv.data.materials.append(M['ceiling'])
+bm = bmesh.new(); bm.from_mesh(lv.data)
+bmesh.ops.delete(bm, geom=[f for f in bm.faces if all(v.co.z < z_c1 - 0.04 for v in f.verts)], context='FACES')
+for f in bm.faces: f.normal_flip()
+bm.to_mesh(lv.data); bm.free()
+_d = COLLAR - z_c1
+IN.downlights('Downlights_landing', [dict(name='Landing', poly=sbox(TRAY[0] + _d, TRAY[1] + _d, TRAY[2] - _d, TRAY[3] - _d).buffer(-0.3))], COLLAR, M, C_INT, spacing=1.6)
 
 # built-in fixtures (sanitaryware, kitchen, utility, wardrobes)
 from lib import fixtures as FX

@@ -124,7 +124,7 @@ class StairKit:
     def __init__(self, mats):
         self.bm = bmesh.new()
         self.slots = ['oak', 'white', 'runner', 'oak_rail']
-        self.mats = mats
+        self.mats = mats; self.tread = 'oak'
     T, W, R, H = 0, 1, 2, 3
 
     def flight(self, axis, across, start, direction, z_start, n_treads, rise, going, open_sides=(), runner=True,
@@ -192,7 +192,7 @@ class StairKit:
                           c[0] + 0.045, c[1] + 0.045, z + h + 0.12, self.W)
                 G.add_box(self.bm, c[0] - 0.06, c[1] - 0.06, z + h + 0.12, c[0] + 0.06, c[1] + 0.06, z + h + 0.17, self.W)
 
-    def gallery(self, p0, p1, z, h=0.92, spacing=0.11):
+    def gallery(self, p0, p1, z, h=0.92, spacing=0.11, newels=(True, True)):
         p0, p1 = Vector(p0), Vector(p1)
         L = (p1 - p0).length; n = max(2, int(L / spacing))
         for i in range(n):
@@ -200,8 +200,8 @@ class StairKit:
             beam(self.bm, (q.x, q.y, z), (q.x, q.y, z + h - 0.03), 0.032, 0.032, self.W)
         beam(self.bm, (p0.x, p0.y, z + h), (p1.x, p1.y, z + h), 0.055, 0.06, self.H)
         beam(self.bm, (p0.x, p0.y, z + 0.03), (p1.x, p1.y, z + 0.03), 0.06, 0.05, self.W)
-        for q in (p0, p1):
-            G.add_box(self.bm, q.x - 0.045, q.y - 0.045, z, q.x + 0.045, q.y + 0.045, z + h + 0.12, self.W)
+        for q, on in zip((p0, p1), newels):
+            if on: G.add_box(self.bm, q.x - 0.045, q.y - 0.045, z, q.x + 0.045, q.y + 0.045, z + h + 0.12, self.W)
 
     def landing(self, x0, y0, x1, y1, z, runner=True):
         G.add_box(self.bm, x0, y0, z - 0.25, x1, y1, z, self.W)
@@ -210,13 +210,13 @@ class StairKit:
 
     def finish(self, name, coll):
         runner = MAT.plain('Carpet_Runner', (0.36, 0.37, 0.39), 0.95, noise_bump=0.4, noise_scale=300)
-        return G.obj_from_bm(self.bm, name, coll, [self.mats['oak'], self.mats['white'], runner, self.mats['oak']])
+        return G.obj_from_bm(self.bm, name, coll, [self.mats[self.tread], self.mats['white'], runner, self.mats['oak']])
 
 def main_stair(P, mats, coll):
     s = P.MAIN_STAIR
     rise = (s['z1'] - s['z0']) / s['risers']
     g = s['going']
-    k = StairKit(mats)
+    k = StairKit(mats); k.tread = 'white'      # painted treads + grey runner (panos 10, 12)
     n_a = s['n_a']                         # risers in flight A (last one lands on the half landing)
     ya = s['landing'][0] - (n_a - 1) * g   # first riser of flight A
     k.flight('y', s['x_a'], ya + 2 * g, +1, s['z0'] + 2 * rise, n_a - 3, rise, g, open_sides=(s['x_a'][1] - 0.02,))
@@ -242,7 +242,7 @@ def main_stair(P, mats, coll):
     k.gallery((s['x_a'][0] + 0.02, y_top - 0.02), (s['x_b'][0], y_top - 0.02), s['z1'])
     hv = P.HALL_VOID
     k.gallery((hv[0] + 0.02, hv[3]), (hv[2], hv[3]), s['z1'])
-    k.gallery((hv[2], hv[1] + 0.02), (hv[2], hv[3]), s['z1'])
+    k.gallery((hv[2], hv[1] + 0.02), (hv[2], hv[3]), s['z1'], newels=(True, False))   # corner newel shared
     k.finish('Stair_main', coll)
     return dict(hole=sbox(s['x_a'][0], y_top, s['x_b'][1], s['landing'][1]), y_top=y_top)
 

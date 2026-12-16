@@ -97,7 +97,7 @@ GROUND_OPENINGS = [
     dict(id='g_sit_fr2', at=('v', 256, 368, 400), kind='french', head=2.25, src='pano'),
     # hall / stair / utility
     dict(id='g_hall_south', at=('h', 280, 262, 308), kind='screen', sill=0.0, head=2.96, transoms=(2.25,), src='pano'),
-    dict(id='g_stair_north', at=('h', 124, 268, 314), kind='window', sill=1.20, head=2.25),
+    dict(id='g_stair_north', at=('h', 124, 263, 319), kind='screen', sill=1.20, head=2.96, src='pano10'),
     dict(id='g_util_win', at=('h', 93, 334, 343), kind='window', sill=1.05, head=2.25),
     dict(id='g_util_door', at=('h', 93, 344, 365), kind='extdoor', head=2.10),
     dict(id='g_util_kit', at=('v', 369, 113, 133), kind='door', head=2.10),
@@ -177,7 +177,7 @@ FIRST_OPENINGS = [
     dict(id='f_end_w1', at=('h', 428, 770, 800), kind='window', sill=0.55, head=2.28),
     dict(id='f_end_w2', at=('h', 428, 888, 918), kind='window', sill=0.55, head=2.28),
     dict(id='f_bed5_rear', at=('v', 953, 371, 401), kind='window', sill=0.55, head=2.28),
-    dict(id='f_stair_n', at=('h', 124, 963, 1009), kind='window', sill=0.90, head=2.15),
+    dict(id='f_stair_n', at=('h', 124, 958, 1014), kind='screen', sill=0.0, head=2.45, transoms=(0.12,), src='pano10'),
     dict(id='f_land_s', at=('h', 281, 960, 1006), kind='screen', sill=0.0, head=2.15, transoms=(0.9,), src='pano'),
     dict(id='f_bath_n', at=('h', 94, 1036, 1066), kind='window', sill=1.00, head=2.15),
     dict(id='f_pb_w1', at=('v', 1281, 200, 217), kind='screen', sill=0.0, head=2.28, src='pano25'),
@@ -252,7 +252,7 @@ STUDIO_DORMERS = [(422, 457), (480, 515), (537, 572)]   # studio drawing px x-ra
 ROOMS = {
     'ground': [
         ('Play Room', (110, 120), 'oak', 'blue'), ('Boot Room', (215, 120), 'oak', None),
-        ('Lobby', (92, 225), 'oak', None), ('Cloaks', (92, 268), 'oak', None), ('Hall', (200, 222), 'oak', None),
+        ('Lobby', (92, 225), 'oak', None), ('Cloaks', (92, 268), 'oak', None), ('Hall', (200, 222), 'oak_x', None),
         ('WC', (205, 265), 'oak', 'charcoal'), ('Sitting Room', (150, 350), 'oak', None),
         ('Stair Hall', (290, 230), 'oak', None), ('Utility', (345, 150), 'ptile', None),
         ('Kitchen', (430, 170), 'oak', None), ('Family Room', (400, 310), 'oak', None),
