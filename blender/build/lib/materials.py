@@ -111,8 +111,8 @@ def oak_floor(name='Floor_Oak', light=1.0):
     t = nt.nodes.new('ShaderNodeTexBrick'); t.offset = 0.37; t.offset_frequency = 1; t.inputs['Scale'].default_value = 1.0
     t.inputs['Brick Width'].default_value = 2.2; t.inputs['Row Height'].default_value = 0.22
     t.inputs['Mortar Size'].default_value = 0.0012; t.inputs['Bias'].default_value = 0.0
-    t.inputs['Color1'].default_value = (0.46 * light, 0.24 * light, 0.085 * light, 1)
-    t.inputs['Color2'].default_value = (0.56 * light, 0.31 * light, 0.12 * light, 1)
+    t.inputs['Color1'].default_value = (0.47 * light, 0.22 * light, 0.075 * light, 1)
+    t.inputs['Color2'].default_value = (0.56 * light, 0.28 * light, 0.10 * light, 1)
     t.inputs['Mortar'].default_value = (0.20, 0.11, 0.05, 1)
     nt.links.new(sw.outputs[0], t.inputs['Vector'])
     # grain: noise stretched along the boards
@@ -235,4 +235,5 @@ def all_core():
                 lead=lead(), zinc=zinc(), alu=alu_grey(), black=black_metal(), timber=stain_wood(),
                 paving=paving(), patio=patio(), grass=grass(),
                 slab=plain('Concrete', (0.5, 0.5, 0.48), 0.9),
-                skirting=plain('Paint_Skirting', (0.9, 0.9, 0.88), 0.35))
+                skirting=plain('Paint_Skirting', (0.9, 0.9, 0.88), 0.35),
+                chrome=plain('Chrome', (0.85, 0.86, 0.88), 0.08, metal=1.0))

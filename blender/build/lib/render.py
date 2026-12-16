@@ -1,4 +1,5 @@
 """Lighting, cameras and Cycles render helpers."""
+VIEW_TRANSFORM = __import__('os').environ.get('VIEW_TRANSFORM', 'Khronos PBR Neutral')
 import bpy, math, os
 from mathutils import Vector
 
@@ -45,6 +46,7 @@ def render(cam, path, res=960, aspect=0.66, samples=32, engine='CYCLES', exposur
         sc.cycles.max_bounces = 6
     sc.render.resolution_x = res; sc.render.resolution_y = int(res * aspect)
     sc.render.resolution_percentage = 100
-    sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Punchy'
+    sc.view_settings.view_transform = VIEW_TRANSFORM
+    if VIEW_TRANSFORM == 'AgX': sc.view_settings.look = 'AgX - Punchy'
     sc.render.filepath = path
     bpy.ops.render.render(write_still=True)

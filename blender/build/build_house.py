@@ -7,7 +7,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(ROOT, 'data'))
 import bpy, bmesh
-from shapely.geometry import Polygon, box as sbox
+from shapely.geometry import Polygon, Point, box as sbox
 from shapely.ops import unary_union
 import plan_data as P
 from lib import geom as G, materials as MAT, structure as ST, openings as OP
@@ -194,6 +194,47 @@ for fl, (U_, fp_, ob_, info_, z_, zc_, dflt) in {
         IN.cornice(f'Cornice_{fl}', rooms, zc_, M, C_INT, size=0.12 if fl == 'ground' else 0.08)
     ROOMS_BY_FLOOR[fl] = rooms
     print(fl, [(r['name'], round(r['poly'].area, 1), r['finish']) for r in rooms])
+
+# built-in fixtures (sanitaryware, kitchen, utility, wardrobes)
+from lib import fixtures as FX
+for fl, items in P.FIXTURES.items():
+    kit = FX.Kit(P, M); zf = L[fl]['z']
+    for kind, rect, side, kw in items:
+        if kind == 'island': kit.island(fl, rect, zf, **kw)
+        else: getattr(kit, kind)(fl, rect, side, zf, **kw)
+    kit.finish(f'Fixtures_{fl}', C_INT)
+
+# radiators under first/second floor windows (inner face), kitchen extractor canopy
+bm = bmesh.new()
+for infos, fp_, zfl in ((f_info, f_fp, L['first']['z']), (s_info, s_fp, L['second']['z'])):
+    for inf in infos:
+        o = inf['o']
+        if o['kind'] != 'window' or o.get('sill', 0) < 0.6: continue
+        a, b = inf['a'] + 0.08, inf['b'] - 0.08
+        mid = (a + b) / 2
+        if inf['axis'] == 'x':
+            lo_in = fp_.contains(Point(mid, inf['t0'] - 0.15))
+            face = inf['t0'] if lo_in else inf['t1']; d = -1 if lo_in else 1
+            r0, r1 = sorted((face + d * 0.03, face + d * 0.10))
+            box_ = (a, r0, b, r1)
+        else:
+            lo_in = fp_.contains(Point(inf['t0'] - 0.15, mid))
+            face = inf['t0'] if lo_in else inf['t1']; d = -1 if lo_in else 1
+            r0, r1 = sorted((face + d * 0.03, face + d * 0.10))
+            box_ = (r0, a, r1, b)
+        h = min(0.6, o['sill'] - 0.28)
+        G.add_box(bm, box_[0], box_[1], zfl + 0.15, box_[2], box_[3], zfl + 0.15 + h, 0)
+        n = int((b - a) / 0.045)
+        for i in range(n):
+            t = a + (i + 0.5) * (b - a) / n
+            if inf['axis'] == 'x': G.add_box(bm, t - 0.008, min(box_[1], box_[3]) - 0.004 if d < 0 else box_[3], zfl + 0.18, t + 0.008, box_[1] if d < 0 else box_[3] + 0.004, zfl + 0.12 + h, 0)
+            else: G.add_box(bm, box_[0] - 0.004 if d < 0 else box_[2], t - 0.008, zfl + 0.18, box_[0] if d < 0 else box_[2] + 0.004, t + 0.008, zfl + 0.12 + h, 0)
+G.obj_from_bm(bm, 'Radiators', C_INT, [M['white']])
+bm = bmesh.new()
+hx, hy = 14.67, (P.Y0 - 169) * P.S
+G.add_box(bm, hx - 0.32, hy - 0.48, L['ground']['ceiling'] - 0.32, hx + 0.32, hy + 0.48, L['ground']['ceiling'], 0)
+G.add_box(bm, hx - 0.28, hy - 0.44, L['ground']['ceiling'] - 0.325, hx + 0.28, hy + 0.44, L['ground']['ceiling'] - 0.32, 1)
+G.obj_from_bm(bm, 'Kitchen_extractor', C_INT, [M['white'], M['alu']])
 
 # fireplace on the sitting-room chimney breast + pendant
 IN.fireplace(((136 + 175) / 2 - P.X0) * P.S, (P.Y0 - 418) * P.S, 0.0, M, C_INT)

@@ -285,3 +285,37 @@ HALL_VOID = (7.94, 5.86, 9.60, 7.45)
 # light shaft + rooflights above the stair (first-floor ceiling opening)
 STAIR_LIGHTWELL = (8.05, 9.20, 10.15, 11.35)
 LOFT_STAIR = dict(x=(3.58, 6.15), y=(5.83, 6.77), risers=14, z0=2.95, z1=5.75)   # rises towards -x
+
+# ================================================================= FIXTURES (floor px rect, wall side, options)
+# positions from the floorplan symbols; styles from the 360 tour
+FIXTURES = {
+    'ground': [
+        ('basin', (175, 258, 185, 272), 'w', dict(vanity=False)),
+        ('wc', (224, 256, 239, 272), 'e', {}),
+        ('base_run', (371, 96, 500, 112), 'n', dict(sink_at=2.32, wall_units=[(0.0, 1.35), (3.3, 4.85)])),
+        ('tall_units', (371, 140, 388, 192), 'w', dict(ovens=2)),
+        ('island', (415, 135, 447, 203), None, dict(hob=True)),
+        ('base_run', (326, 110, 340, 178), 'w', dict(sink_at=1.64, top='quartz', wall_units=[(0.0, 2.5)])),
+        ('wardrobe', (182, 58, 250, 74), 'n', dict(h=2.35)),
+    ],
+    'first': [
+        ('wc', (881, 66, 899, 82), 'w', {}), ('basin', (881, 85, 897, 102), 'w', dict(grey=True)),
+        ('bath', (930, 57, 950, 104), 'e', {}), ('shower', (881, 115, 910, 158), 'w', {}),
+        ('towel_rail', (930, 140, 945, 158), 'e', {}),
+        ('wc', (761, 203, 773, 220), 'n', {}), ('basin', (784, 203, 800, 216), 'n', {}),
+        ('shower', (815, 199, 837, 237), 'e', {}),
+        ('shower', (1014, 298, 1060, 320), 'n', {}), ('wc', (1016, 344, 1030, 367), 's', {}),
+        ('basin', (1040, 350, 1054, 367), 's', {}),
+        ('wc', (1028, 97, 1044, 113), 'n', {}), ('basin', (1022, 121, 1037, 180), 'w', dict(double=True, grey=True)),
+        ('bath', (1089, 126, 1111, 178), 'e', {}), ('shower', (1027, 187, 1068, 214), 's', {}),
+        ('towel_rail', (1090, 182, 1105, 214), 'e', {}),
+        ('wardrobe', (1167, 160, 1278, 176), 'n', {}),
+        ('wardrobe', (1115, 97, 1130, 187), 'w', {}), ('wardrobe', (1182, 97, 1196, 156), 'e', {}),
+        ('wardrobe', (1130, 97, 1182, 112), 'n', {}),
+        ('wardrobe', (752, 242, 767, 278), 'w', {}), ('wardrobe', (822, 242, 837, 278), 'e', {}),
+    ],
+    'second': [
+        ('basin', (1466, 201, 1482, 217), 'n', {}), ('wc', (1500, 201, 1513, 222), 'n', {}),
+        ('shower', (1448, 234, 1480, 257), 's', {}),
+    ],
+}

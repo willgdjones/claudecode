@@ -38,7 +38,7 @@ def _box(bm, M, u0, w0, z0, u1, w1, z1, mi):
         bm.faces.new([v[i] for i in f]).material_index = mi
 
 # material slot indices used by every opening object
-J, GL, ST, WH, TB, AL, BK, LD = range(8)
+J, GL, ST, WH, TB, AL, BK, LD, CHR = range(9)
 
 def _glazed(bm, M, u0, u1, z0, z1, wf, dep, cols, rows, mi_frame, sash=0.055, bar=0.022):
     """Sash frame + glazing bars + glass between u0..u1, z0..z1 at depth wf..wf+dep."""
@@ -144,12 +144,26 @@ def build_opening(inf, footprint, mats, coll, interior_open=False):
         if k != 'arch':
             leaves = 1 if k in ('door', 'slider') else 2
             lw = (W - 0.05 - 0.004 * (leaves - 1)) / leaves
+            hinge_side, ang = o.get('swing', ('a', 80.0))
+            if k in ('cupboard', 'slider'): ang = 0.0
             for i in range(leaves):
                 u0 = 0.025 + i * (lw + 0.004)
+                # hinge: leaf 0 at u=0.025 (or the far jamb if hinge_side == 'b'); leaf 1 always far jamb
+                far = (i == 1) or (leaves == 1 and hinge_side == 'b')
+                hu = u0 + lw if far else u0
+                a = math.radians(ang if far else -ang)
+                R = (Matrix.Translation((hu, T / 2, 0)) @ Matrix.Rotation(a, 4, 'Z') @ Matrix.Translation((-hu, -T / 2, 0)))
+                ML = M @ R
                 if o.get('glazed'):
-                    _glazed(bm, M, u0, u0 + lw, z0 + 0.005, ze - 0.028, T / 2 - 0.02, 0.04, 2, 4, WH, sash=0.1, bar=0.025)
+                    _glazed(bm, ML, u0, u0 + lw, z0 + 0.005, ze - 0.028, T / 2 - 0.02, 0.04, 2, 4, WH, sash=0.1, bar=0.025)
                 else:
-                    _panel_leaf(bm, M, u0, u0 + lw, z0 + 0.005, ze - 0.028, T / 2 - 0.02, 0.04, WH)
+                    _panel_leaf(bm, ML, u0, u0 + lw, z0 + 0.005, ze - 0.028, T / 2 - 0.02, 0.04, WH)
+                # lever handle on both faces near the free edge
+                fu = u0 + 0.07 if far else u0 + lw - 0.07
+                for wv, d in ((T / 2 - 0.02, -1), (T / 2 + 0.02, 1)):
+                    _box(bm, ML, fu - 0.02, wv + d * 0.0, z0 + 1.0, fu + 0.02, wv + d * 0.012, z0 + 1.06, CHR)
+                    _box(bm, ML, fu - (0.12 if not far else -0.0), wv + d * 0.045, z0 + 1.02, fu + (0.0 if not far else 0.12), wv + d * 0.06, z0 + 1.04, CHR)
+                    _box(bm, ML, fu - 0.008, wv + d * 0.012, z0 + 1.02, fu + 0.008, wv + d * 0.06, z0 + 1.04, CHR)
     elif k in ('french', 'extdoor', 'frontdoor', 'garage', 'bifold'):
         _box(bm, M, 0, wf, z0, frame_w, wf + fd, ze, J); _box(bm, M, W - frame_w, wf, z0, W, wf + fd, ze, J)
         _box(bm, M, 0, wf, ze - frame_w, W, wf + fd, ze, J)
@@ -196,5 +210,5 @@ def build_opening(inf, footprint, mats, coll, interior_open=False):
     G.weld(bm, 1e-6)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     ob = G.obj_from_bm(bm, 'Op_' + o['id'], coll, [mats['joinery'], mats['glass'], mats['stone'], mats['white'],
-                                                     mats['timber'], mats['alu'], mats['black'], mats['lead']])
+                                                     mats['timber'], mats['alu'], mats['black'], mats['lead'], mats.get('chrome', mats['alu'])])
     return ob
