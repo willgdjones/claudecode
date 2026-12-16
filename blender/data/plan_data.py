@@ -1,0 +1,247 @@
+"""Hand-measured plan of 35 Coppice Avenue, Great Shelford.
+
+All plan coordinates are pixels of cloudpano-knABoFXXo/floorplan/floorplan_original.jpg (1600x720,
+Bidwells floorplan, ~0.0377 m/px).  Each floor's drawing is mapped into the ground-floor drawing's pixel
+frame by OFF[floor] and then to metres by px_to_world().
+
+Walls:    (x0, y0, x1, y1, kind)   kind in {'ext', 'int'}; rectangle of the wall in the floor's own pixels.
+Openings: dict(id, at=(axis, line, a, b), kind, ...)  axis 'h' = opening in a wall running along x
+          (line = wall centre y, a..b = x span); axis 'v' = wall running along y (line = wall centre x).
+          kind: window | door | double | french | bifold | slider | arch | cupboard | glazing
+          sill/head heights are metres above that floor's finished floor level.
+Where the 360 tour showed the drawing to be wrong/incomplete, entries are tagged src='pano'.
+"""
+
+S = 0.0377            # metres per drawing pixel
+X0, Y0 = 49.0, 432.0  # world origin = outer front-left corner region of ground drawing
+
+OFF = {
+    'ground': (0, 0),
+    'first': (-697, 0),
+    'second': (-1313.5, -5.5),   # stair to 2nd floor aligns: 2nd-floor x 1450..1532 <-> 1st-floor 841..909
+    'garage': (-352, -462),      # garage stands ~2.2 m in front of the play-room end of the front elevation
+    'studio': (-302 - 352, -462 + 7),  # studio drawing: right walls align with garage drawing
+}
+
+def px_to_world(floor, px, py):
+    ox, oy = OFF[floor]
+    return ((px + ox - X0) * S, (Y0 - (py + oy)) * S)
+
+# ---------------------------------------------------------------- levels (metres)
+LEVELS = {
+    'ground': dict(z=0.00, ceiling=2.65),
+    'first':  dict(z=2.95, ceiling=2.50),
+    'second': dict(z=5.75, ceiling=2.35),
+}
+
+# ================================================================= GROUND FLOOR
+GROUND_WALLS = [
+    # front block (play room, boot room, lobby, sitting room) -----------------
+    (49, 52, 259, 58, 'ext'),     # side wall (play/boot room)
+    (49, 52, 55, 431, 'ext'),     # front elevation
+    (253, 52, 259, 199, 'ext'),   # boot room rear wall (exterior above stair-window line)
+    (176, 58, 180, 195, 'int'),   # play room | boot room
+    (55, 191, 180, 195, 'int'),   # play room / lobby+hall
+    (176, 195, 259, 199, 'int'),  # boot room / hall
+    (130, 191, 134, 282, 'int'),  # lobby | hall
+    (55, 256, 130, 260, 'int'),   # lobby / cloaks cupboard
+    (55, 278, 134, 282, 'int'),   # cloaks / sitting room
+    (134, 256, 170, 260, 'int'),  # sitting room entrance (double doors)
+    (170, 248, 174, 282, 'int'),  # WC left
+    (174, 248, 248, 252, 'int'),  # WC top
+    (239, 248, 248, 282, 'int'),  # WC right / duct
+    (170, 278, 253, 282, 'int'),  # WC / sitting room
+    (253, 277, 259, 431, 'ext'),  # sitting room side wall
+    (49, 425, 259, 431, 'ext'),   # sitting room end wall (chimney)
+    (136, 418, 175, 425, 'int'),  # chimney breast
+    # hall / stair ----------------------------------------------------------------
+    (259, 277, 313, 283, 'ext'),  # hall south wall with window
+    (259, 121, 322, 127, 'ext'),  # stair window wall (north)
+    (320, 90, 326, 127, 'ext'),   # utility outer wall
+    (322, 127, 325, 198, 'int'),  # stair | utility
+    (322, 194, 371, 198, 'int'),  # utility bottom
+    (367, 90, 371, 251, 'int'),   # utility+hall | kitchen
+    # kitchen / family / garden room ---------------------------------------------
+    (320, 90, 506, 96, 'ext'),    # utility + kitchen rear wall
+    (500, 90, 506, 159, 'ext'),   # kitchen return
+    (500, 153, 586, 159, 'ext'),  # breakfast area wall
+    (311, 247, 317, 372, 'ext'),  # family room left (outside)
+    (313, 247, 496, 252, 'int'),  # hall+kitchen / family room
+    (493, 247, 496, 314, 'int'),  # family room | dining
+    (493, 308, 499, 372, 'ext'),  # family room right (outside)
+    (311, 366, 499, 372, 'ext'),  # family room garden wall
+    (496, 308, 586, 314, 'ext'),  # dining south wall
+    # garden room posts (glazed walls are made by openings/glazing elements)
+    (580, 142, 590, 159, 'ext'), (684, 142, 695, 157, 'ext'),
+    (580, 308, 590, 319, 'ext'), (684, 307, 695, 319, 'ext'),
+    (582, 206, 586, 212, 'ext'), (582, 254, 586, 260, 'ext'),   # piers kitchen|garden room
+    (689, 229, 695, 236, 'ext'),  # bifold centre post
+]
+
+GROUND_OPENINGS = [
+    # front block
+    dict(id='g_play_front', at=('v', 52, 93, 142), kind='window', sill=0.55, head=2.25, panes=(3, 4)),
+    dict(id='g_boot_rear', at=('v', 256, 72, 100), kind='window', sill=0.90, head=2.25),
+    dict(id='g_play_door', at=('h', 193, 151, 172), kind='door', head=2.10),
+    dict(id='g_front_door', at=('v', 52, 210, 238), kind='frontdoor', head=2.25),
+    dict(id='g_lobby_hall', at=('v', 132, 207, 246), kind='double', head=2.20),
+    dict(id='g_cloaks', at=('h', 258, 73, 112), kind='cupboard', head=2.20),
+    dict(id='g_sit_entr', at=('h', 258, 135, 170), kind='double', head=2.20),
+    dict(id='g_wc_door', at=('h', 250, 194, 215), kind='door', head=2.10),
+    dict(id='g_sit_win1', at=('h', 428, 85, 114), kind='window', sill=0.55, head=2.25),
+    dict(id='g_sit_win2', at=('h', 428, 197, 227), kind='window', sill=0.55, head=2.25),
+    dict(id='g_sit_front1', at=('v', 52, 300, 330), kind='window', sill=0.55, head=2.25, src='pano'),
+    dict(id='g_sit_front2', at=('v', 52, 372, 402), kind='window', sill=0.55, head=2.25, src='pano'),
+    dict(id='g_sit_fr1', at=('v', 256, 300, 332), kind='french', head=2.25, src='pano'),
+    dict(id='g_sit_fr2', at=('v', 256, 368, 400), kind='french', head=2.25, src='pano'),
+    # hall / stair / utility
+    dict(id='g_hall_south', at=('h', 280, 262, 308), kind='window', sill=0.90, head=2.25),
+    dict(id='g_stair_north', at=('h', 124, 268, 314), kind='window', sill=1.20, head=2.25),
+    dict(id='g_util_win', at=('h', 93, 334, 343), kind='window', sill=1.05, head=2.25),
+    dict(id='g_util_door', at=('h', 93, 344, 365), kind='extdoor', head=2.10),
+    dict(id='g_util_kit', at=('v', 369, 113, 133), kind='door', head=2.10),
+    dict(id='g_hall_kit', at=('v', 369, 205, 242), kind='double', head=2.20, glazed=True),
+    # kitchen
+    dict(id='g_kit_sink', at=('h', 93, 418, 447), kind='window', sill=1.05, head=2.25),
+    dict(id='g_kit_brk', at=('h', 156, 525, 559), kind='window', sill=0.90, head=2.25),
+    dict(id='g_din_south', at=('h', 311, 523, 558), kind='window', sill=0.90, head=2.25),
+    # family room
+    dict(id='g_fam_door', at=('h', 250, 455, 479), kind='door', head=2.10),
+    dict(id='g_fam_left', at=('v', 314, 290, 326), kind='window', sill=0.55, head=2.25),
+    dict(id='g_fam_right', at=('v', 496, 331, 347), kind='window', sill=0.55, head=2.25),
+    dict(id='g_fam_side1', at=('h', 369, 370, 386), kind='window', sill=0.55, head=2.25),
+    dict(id='g_fam_french', at=('h', 369, 386, 425), kind='french', head=2.25),
+    dict(id='g_fam_side2', at=('h', 369, 425, 441), kind='window', sill=0.55, head=2.25),
+]
+
+# garden room: lightweight aluminium glazed box (made by its own builder)
+GARDEN_ROOM = dict(x0=586, y0=142, x1=695, y1=319, height=2.70, roof='flat_lantern',
+                   north_glazing=(590, 684), south_glazing=(590, 684),
+                   bifolds=[(157, 229), (236, 307)], open_to_kitchen=(159, 308))
+
+# ================================================================= FIRST FLOOR (own drawing pixels)
+FIRST_WALLS = [
+    # front block
+    (746, 52, 752, 431, 'ext'),   # front elevation
+    (746, 52, 956, 58, 'ext'),    # side wall
+    (949, 52, 956, 127, 'ext'),   # rear wall of bath (outside above stair window)
+    (950, 127, 954, 194, 'int'),  # bath | stair void
+    (876, 52, 880, 163, 'int'),   # bedroom 4 | bathroom
+    (880, 108, 911, 115, 'int'),  # bath: shower enclosure wall
+    (880, 159, 950, 163, 'int'),  # bathroom bottom
+    (909, 160, 913, 253, 'int'),  # bed4 / landing, airing cupboard
+    (752, 194, 913, 198, 'int'),  # bed4 / ensuite+cupboard
+    (815, 198, 840, 204, 'int'),  # ensuite duct
+    (837, 198, 841, 282, 'int'),  # ensuite+dressing | stair2
+    (752, 238, 840, 242, 'int'),  # ensuite / dressing
+    (841, 248, 913, 252, 'int'),  # airing cupboard / stair to 2nd
+    (752, 278, 913, 282, 'int'),  # dressing+stair2 / bedroom 2
+    (909, 278, 913, 317, 'int'),  # bedroom 2 | landing
+    (850, 313, 854, 431, 'int'),  # bedroom 2 | bedroom 5
+    (854, 313, 950, 317, 'int'),  # bedroom 5 / landing
+    (950, 278, 956, 431, 'ext'),  # bedroom 5 rear
+    (746, 425, 956, 431, 'ext'),  # end wall
+    (956, 278, 1013, 284, 'ext'), # landing south wall with window
+    (956, 121, 1022, 127, 'ext'), # stair window wall (north)
+    # rear wing
+    (1016, 91, 1022, 128, 'ext'), (1018, 128, 1022, 218, 'int'), (1022, 91, 1028, 121, 'int'),
+    (1022, 181, 1026, 218, 'int'),
+    (1016, 91, 1202, 97, 'ext'),  # bathroom + dressing rear wall
+    (1196, 91, 1202, 160, 'ext'),
+    (1111, 97, 1115, 218, 'int'), # bathroom | dressing
+    (1115, 187, 1163, 191, 'int'),# dressing / corridor
+    (1163, 156, 1167, 218, 'int'),(1163, 251, 1167, 313, 'int'),
+    (1167, 156, 1284, 160, 'ext'),# principal bedroom north
+    (1278, 154, 1284, 315, 'ext'),# principal bedroom east (balcony)
+    (1167, 309, 1284, 315, 'ext'),# principal bedroom south
+    (1196, 309, 1202, 373, 'ext'),# bedroom 3 east
+    (1007, 278, 1013, 373, 'ext'),# ensuite 3 west
+    (1009, 248, 1013, 278, 'int'),
+    (1007, 367, 1202, 373, 'ext'),# bedroom 3 south
+    (1018, 214, 1111, 218, 'int'),# bathroom bottom
+    (1069, 218, 1073, 255, 'int'),# landing | corridor
+    (1013, 248, 1069, 252, 'int'),# landing / bed3 lobby
+    (1073, 251, 1167, 255, 'int'),# corridor / bedroom 3
+    (1038, 252, 1042, 298, 'int'),# lobby | bedroom 3
+    (1013, 294, 1064, 298, 'int'),# lobby / ensuite 3
+    (1060, 294, 1064, 373, 'int'),# ensuite 3 | bedroom 3
+]
+
+FIRST_OPENINGS = [
+    dict(id='f_bed4_front', at=('v', 749, 93, 142), kind='window', sill=0.75, head=2.15, src='photo'),
+    dict(id='f_ens_front', at=('v', 749, 207, 222), kind='window', sill=1.05, head=2.15, src='photo'),
+    dict(id='f_bed2_w1', at=('v', 749, 317, 347), kind='window', sill=0.75, head=2.15),
+    dict(id='f_bed2_w2', at=('v', 749, 381, 411), kind='window', sill=0.75, head=2.15),
+    dict(id='f_end_w1', at=('h', 428, 770, 800), kind='window', sill=0.75, head=2.15),
+    dict(id='f_end_w2', at=('h', 428, 888, 918), kind='window', sill=0.75, head=2.15),
+    dict(id='f_bed5_rear', at=('v', 953, 371, 401), kind='window', sill=0.75, head=2.15),
+    dict(id='f_stair_n', at=('h', 124, 963, 1009), kind='window', sill=0.90, head=2.15),
+    dict(id='f_land_s', at=('h', 281, 960, 1006), kind='window', sill=0.75, head=2.15),
+    dict(id='f_bath_n', at=('h', 94, 1036, 1066), kind='window', sill=1.00, head=2.15),
+    dict(id='f_pb_w1', at=('v', 1281, 200, 217), kind='window', sill=0.75, head=2.15),
+    dict(id='f_pb_balc', at=('v', 1281, 218, 258), kind='french', head=2.15),
+    dict(id='f_pb_w2', at=('v', 1281, 259, 278), kind='window', sill=0.75, head=2.15),
+    dict(id='f_pb_juliet', at=('h', 312, 1219, 1257), kind='french', head=2.15, juliet=True),
+    dict(id='f_bed3_e', at=('v', 1199, 335, 351), kind='window', sill=0.75, head=2.15),
+    dict(id='f_bed3_juliet', at=('h', 370, 1081, 1119), kind='french', head=2.15, juliet=True),
+    # internal doors
+    dict(id='f_bed4_door', at=('v', 911, 170, 190), kind='door', head=2.05),
+    dict(id='f_bath_door', at=('h', 161, 923, 944), kind='door', head=2.05),
+    dict(id='f_airing', at=('v', 911, 213, 234), kind='door', head=2.05),
+    dict(id='f_ens_door', at=('h', 240, 778, 799), kind='door', head=2.05),
+    dict(id='f_dress_door', at=('h', 280, 772, 818), kind='double', head=2.05),
+    dict(id='f_bed2_door', at=('v', 911, 288, 308), kind='door', head=2.05),
+    dict(id='f_bed5_door', at=('h', 315, 920, 941), kind='door', head=2.05),
+    dict(id='f_stair2', at=('h', 280, 841, 909), kind='arch', head=2.05),
+    dict(id='f_fbath_door', at=('v', 1113, 192, 213), kind='door', head=2.05),
+    dict(id='f_dress2_door', at=('h', 189, 1134, 1155), kind='slider', head=2.05),
+    dict(id='f_corr_door', at=('v', 1071, 222, 243), kind='door', head=2.05),
+    dict(id='f_lobby_door', at=('h', 250, 1015, 1036), kind='door', head=2.05),
+    dict(id='f_bed3_door', at=('v', 1040, 256, 276), kind='door', head=2.05),
+    dict(id='f_ens3_door', at=('v', 1062, 324, 346), kind='door', head=2.05),
+]
+
+BALCONY = dict(x0=1284, y0=196, x1=1330, y1=281)   # first-floor drawing px, over garden room
+
+# ================================================================= SECOND FLOOR (own drawing pixels)
+SECOND_WALLS = [
+    # knee/partition walls inside the roof; outer line = 1.0 m knee wall under the slopes
+    (1398, 92, 1538, 97, 'ext'), (1398, 92, 1403, 402, 'ext'), (1532, 92, 1538, 402, 'ext'),
+    (1398, 396, 1538, 402, 'ext'),
+    (1403, 197, 1532, 201, 'int'),   # bedroom 7 / landing+shower
+    (1444, 201, 1448, 261, 'int'),   # landing | shower room
+    (1448, 257, 1532, 261, 'int'),   # shower / stair
+    (1403, 284, 1532, 288, 'int'),   # stair+landing / bedroom 6
+]
+SECOND_OPENINGS = [
+    dict(id='s_bed7_door', at=('h', 199, 1420, 1441), kind='door', head=2.00),
+    dict(id='s_show_door', at=('v', 1446, 212, 235), kind='door', head=2.00),
+    dict(id='s_bed6_door', at=('h', 286, 1421, 1442), kind='door', head=2.00),
+]
+# dormers: (side, y0, y1) in 2nd-floor px; side 'front' = x small (front elevation), 'rear'
+DORMERS = [('front', 146, 187), ('rear', 146, 187), ('front', 302, 341), ('rear', 302, 341)]
+ROOFLIGHTS_SECOND = [('front', 1406, 216, 1430, 231), ('rear', 1501, 222, 1530, 240)]
+
+# ================================================================= GARAGE + STUDIO
+GARAGE_WALLS = [
+    (49, 502, 343, 508, 'ext'), (49, 502, 55, 672, 'ext'), (337, 502, 343, 672, 'ext'),
+    (49, 665, 343, 672, 'ext'),
+    (286, 508, 290, 610, 'int'), (288, 608, 292, 665, 'int'),   # garage | hall + WC
+    (292, 609, 338, 613, 'int'),                                 # hall / WC
+]
+GARAGE_OPENINGS = [
+    dict(id='k_door2', at=('h', 668, 140, 200), kind='garage', head=2.10),
+    dict(id='k_door3', at=('h', 668, 215, 276), kind='garage', head=2.10),
+    dict(id='k_hall_win', at=('h', 668, 295, 311), kind='window', sill=0.85, head=2.10, src='photo'),
+    dict(id='k_wc_win', at=('h', 668, 326, 334), kind='window', sill=1.05, head=2.10, src='photo'),
+    dict(id='k_ext_door', at=('v', 340, 580, 601), kind='extdoor', head=2.10),
+    dict(id='k_int_door', at=('v', 288, 583, 603), kind='door', head=2.05),
+    dict(id='k_wc_door', at=('h', 611, 300, 315), kind='door', head=2.05),
+]
+GARAGE = dict(eaves=3.05, pitch=50.0, ridge_end_left='gable', ridge_end_right='hip',
+              studio_floor=2.55, oculus=dict(diam=1.05, z=4.55))
+STUDIO_WALLS = [
+    (397, 512, 403, 654, 'int'),    # end partition (storage beyond, under gable)
+    (588, 518, 592, 600, 'int'), (588, 597, 640, 602, 'int'),   # stair enclosure
+]
+STUDIO_DORMERS = [(422, 457), (480, 515), (537, 572)]   # studio drawing px x-ranges

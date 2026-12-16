@@ -1,0 +1,173 @@
+"""Build the Blender model of 35 Coppice Avenue.
+
+Run:  .venv-blender/bin/python blender/build/build_house.py [--render] [--stage N]
+"""
+import sys, os, math, importlib, argparse
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(ROOT, 'data'))
+import bpy, bmesh
+from shapely.geometry import Polygon, box as sbox
+from shapely.ops import unary_union
+import plan_data as P
+from lib import geom as G, materials as MAT, structure as ST, openings as OP
+
+ap = argparse.ArgumentParser()
+ap.add_argument('--render', action='store_true')
+ap.add_argument('--views', default='aerial')
+ap.add_argument('--samples', type=int, default=32)
+ap.add_argument('--res', type=int, default=960)
+ap.add_argument('--out', default=os.path.join(ROOT, 'out'))
+args = ap.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:])
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+scene = bpy.context.scene
+M = MAT.all_core()
+plan = ST.Plan(P)
+FRONT_BLOCK_X1 = (259 - P.X0) * P.S        # rear face of front block (world x)
+
+def coll(name, parent=None): return G.collection(name, parent)
+C_HOUSE = coll('House'); C_GARAGE = coll('Garage_Studio'); C_SITE = coll('Site')
+
+# ---------------------------------------------------------------- exterior finish rules
+def ext_ground(x, y, z, nx, ny):
+    if x > FRONT_BLOCK_X1 + 0.05: return 'brick'
+    return 'render'
+def ext_first(x, y, z, nx, ny):
+    return 'render'
+def ext_garage(x, y, z, nx, ny):
+    return 'brick' if z < 2.2 else 'render'
+
+def build_floor(name, walls, openings, z0, z1, rule, parent, split_z=()):
+    c = coll(name, parent)
+    ob, info, U, fp = ST.build_walls(plan, name.split('_')[0].lower(), walls, openings, z0, z1, M, c, rule, split_z=split_z)
+    for inf in info:
+        OP.build_opening(inf, fp, M, c)
+    return ob, info, U, fp
+
+# ---------------------------------------------------------------- house
+L = P.LEVELS
+g_ob, g_info, g_U, g_fp = build_floor('Ground_floor', P.GROUND_WALLS, P.GROUND_OPENINGS, -0.15, L['first']['z'], ext_ground, C_HOUSE)
+f_ob, f_info, f_U, f_fp = build_floor('First_floor', P.FIRST_WALLS, P.FIRST_OPENINGS, L['first']['z'], 5.85, ext_first, C_HOUSE)
+
+# slabs (structure between floors) and simple floor finishes
+ST.build_floor_slab('Slab_ground', g_fp, 0.0, 0.15, M['slab'], C_HOUSE)
+ST.build_floor_slab('Slab_first', f_fp.buffer(-0.01), L['first']['z'], L['first']['z'] - L['ground']['ceiling'], M['slab'], C_HOUSE)
+
+# ---------------------------------------------------------------- garage / studio
+k_ob, k_info, k_U, k_fp = build_floor('Garage_ground', P.GARAGE_WALLS, P.GARAGE_OPENINGS, -0.10, P.GARAGE['eaves'], ext_garage, C_GARAGE, split_z=(2.2,))
+ST.build_floor_slab('Slab_garage', k_fp, 0.0, 0.10, M['slab'], C_GARAGE)
+ST.build_floor_slab('Slab_studio', k_fp.buffer(-0.01), P.GARAGE['studio_floor'], 0.25, M['slab'], C_GARAGE)
+
+# ---------------------------------------------------------------- roofs
+from lib import roof as RF
+C_ROOF = coll('Roofs')
+W = lambda f, x, y: P.px_to_world(f, x, y)
+def wrect(f, x0, y0, x1, y1):
+    a = W(f, x0, y1); b = W(f, x1, y0); return a[0], a[1], b[0], b[1]
+ROOFS = [
+    RF.RoofSpec('main', *wrect('ground', 49, 52, 259, 431), eave=5.85, pitch=47, cap=8.45),
+    RF.RoofSpec('wing_core', *wrect('first', 930, 121, 1210, 284), eave=5.85, pitch=47, cap=8.35),
+    RF.RoofSpec('wing_north', *wrect('first', 1016, 91, 1202, 218), eave=5.85, pitch=47),
+    RF.RoofSpec('wing_south', *wrect('first', 1007, 248, 1202, 373), eave=5.85, pitch=47),
+    RF.RoofSpec('principal', *wrect('first', 1167, 154, 1284, 315), eave=5.85, pitch=45,
+                ends={'xhi': ('halfhip', 7.75)}, gable_mat='render'),
+    RF.RoofSpec('garage', *wrect('garage', 49, 502, 343, 672), eave=P.GARAGE['eaves'], pitch=P.GARAGE['pitch'],
+                ends={'xlo': ('halfhip', 5.95)}, gable_mat='render'),
+]
+RO = {}; RS = {}
+for spec in ROOFS:
+    RO[spec.name] = RF.build_roof(spec, M, C_ROOF); RS[spec.name] = spec
+
+# dormers + rooflights, main block (2nd floor)
+C_DORM = coll('Dormers', C_ROOF)
+yw = lambda py: P.px_to_world('second', 0, py)[1]
+for i, (side, p0, p1) in enumerate(P.DORMERS):
+    s_ = 'xlo' if side == 'front' else 'xhi'
+    RF.build_dormer(f'main_{side}_{i}', RS['main'], s_, yw(p1), yw(p0), 6.80, 0.95, M, C_DORM, RO['main'])
+for i, (side, x0p, y0p, x1p, y1p) in enumerate(P.ROOFLIGHTS_SECOND):
+    s_ = 'xlo' if side == 'front' else 'xhi'
+    wx0 = P.px_to_world('second', x0p, 0)[0]; wx1 = P.px_to_world('second', x1p, 0)[0]
+    n0, n1 = (wx0, wx1) if s_ == 'xlo' else (RS['main'].r[2] - wx1, RS['main'].r[2] - wx0)
+    RF.build_rooflight(f'main_{i}', RS['main'], s_, yw(y1p), yw(y0p), n0, n1, M, C_DORM, RO['main'])
+# garage / studio dormers on the courtyard slope
+xw = lambda px: P.px_to_world('studio', px, 0)[0]
+for i, (p0, p1) in enumerate(P.STUDIO_DORMERS):
+    RF.build_dormer(f'studio_{i}', RS['garage'], 'ylo', xw(p0), xw(p1), P.GARAGE['studio_floor'] + 0.62, 0.95, M, C_DORM, RO['garage'])
+RF.build_rooflight('studio', RS['garage'], 'ylo', -4.35, -3.75, 1.0, 1.9, M, C_DORM, RO['garage'])
+
+# oculus in the road-end gable of the garage
+from mathutils import Matrix as Mx
+from shapely.geometry import Point
+gx0, gy0, gx1, gy1 = RS['garage'].r
+yc = (gy0 + gy1) / 2; zc = P.GARAGE['oculus']['z']; R_o = P.GARAGE['oculus']['diam'] / 2
+MO = Mx(((0, 0, -1, gx0), (1, 0, 0, yc), (0, 1, 0, zc), (0, 0, 0, 1)))
+def prism_obj(name, poly, d0, d1, Mat, mats, c):
+    bm = bmesh.new(); G.add_prism(bm, poly, d0, d1, 0)
+    bmesh.ops.transform(bm, matrix=Mat, verts=bm.verts); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return G.obj_from_bm(bm, name, c, mats)
+prism_obj('Oculus_ring', Point(0, 0).buffer(R_o + 0.23, 48).difference(Point(0, 0).buffer(R_o, 48)), -0.03, 0.06, MO, [M['brick']], C_GARAGE)
+prism_obj('Oculus_frame', Point(0, 0).buffer(R_o, 48).difference(Point(0, 0).buffer(R_o - 0.07, 48)), 0.0, 0.12, MO, [M['joinery']], C_GARAGE)
+prism_obj('Oculus_glass', Point(0, 0).buffer(R_o - 0.06, 48), 0.07, 0.08, MO, [M['glass']], C_GARAGE)
+prism_obj('Oculus_bars', unary_union([sbox(-R_o, -0.02, R_o, 0.02), sbox(-0.02, -R_o, 0.02, R_o)]).intersection(Point(0, 0).buffer(R_o - 0.05, 48)), 0.03, 0.10, MO, [M['joinery']], C_GARAGE)
+cut = prism_obj('cut_oculus', Point(0, 0).buffer(R_o, 48), -0.3, 0.6, MO, [], bpy.context.scene.collection)
+G.boolean_diff(RO['garage'], [cut])
+
+# ---------------------------------------------------------------- chimney (sitting-room end, rises through the hip)
+bm = G.bmesh.new() if hasattr(G, 'bmesh') else None
+import bmesh
+bm = bmesh.new()
+cx0, cx1 = (136 - P.X0) * P.S - 0.1, (175 - P.X0) * P.S + 0.1
+G.add_box(bm, cx0, -0.55, -0.15, cx1, 0.26, 9.35, 0)
+G.add_box(bm, cx0 - 0.06, -0.61, 9.05, cx1 + 0.06, 0.32, 9.2, 0)       # oversailing course
+for i, px in enumerate((cx0 + 0.35, cx1 - 0.35)):                     # clay pots
+    G.add_cyl(bm, G.Matrix.Translation((px, -0.15, 9.35)), 0.13, 0.45, 14, 1, r2=0.10)
+G.obj_from_bm(bm, 'Chimney', C_HOUSE, [M['brick'], M['tile']])
+
+# ---------------------------------------------------------------- site: ground, drive, patio, lawn
+C_SITEG = C_SITE
+bm = bmesh.new(); G.add_box(bm, -40, -25, -0.25, 60, 40, -0.02, 0)
+G.obj_from_bm(bm, 'Ground_lawn', C_SITE, [M['grass']])
+bm = bmesh.new()
+drive = Polygon([(-16, -6), (-1.0, -6), (-1.0, 8.37), (-2.19, 8.37), (-16, 8.37)])
+G.add_prism(bm, drive, -0.02, 0.0, 0)
+G.obj_from_bm(bm, 'Driveway', C_SITE, [M['paving']])
+bm = bmesh.new()
+G.add_prism(bm, sbox(24.4, 0.5, 31.0, 12.0).difference(sbox(20.25, 4.24, 24.36, 10.9)), -0.02, 0.0, 0)
+G.obj_from_bm(bm, 'Patio', C_SITE, [M['patio']])
+
+# ---------------------------------------------------------------- garden room, porch, rainwater
+from lib import extras as EX
+EX.garden_room(P, M, coll('GardenRoom', C_HOUSE))
+EX.porch(P, M, coll('Porch', C_HOUSE), y_c=(P.px_to_world('ground', 0, 224)[1]))
+bm = bmesh.new()
+DP = [  # (x, y, z_bottom, z_top, offset to gutter)
+    (-0.10, 13.6, 0.0, 5.45, (0, 0)), (-0.10, 6.0, 0.0, 5.45, (0, 0)), (-0.10, 0.75, 0.0, 5.45, (0, 0)),
+    (8.05, 0.6, 0.0, 5.45, (0, 0)), (8.05, 13.6, 0.0, 5.45, (0, 0)),
+    (-12.9, 8.25, 0.0, 2.75, (0, 0)), (-2.6, 8.25, 0.0, 2.75, (0, 0)),
+]
+for (x, y, z0, z1, off) in DP: EX.downpipe(bm, x, y, z0, z1, off)
+G.obj_from_bm(bm, 'Downpipes', C_HOUSE, [M['black']])
+
+print('stage1 done', len(bpy.data.objects))
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(args.out, 'coppice_avenue.blend'))
+
+# ---------------------------------------------------------------- render
+from lib import render as R
+VIEWS = {
+    # name: (location, target, lens)
+    'aerial':  ((-14, -10, 22), (6, 8, 2), 24),
+    'aerial_rear': ((32, 26, 22), (10, 7, 2), 24),
+    'front':   ((-16, 6, 1.7), (4, 7, 3), 24),
+    'photo00': ((-33, -1.0, 1.6), (0, 9.0, 3.8), 26),
+    'garage_gable': ((-22, 6, 3.5), (-13, 11.5, 3.8), 35),
+    'aerial23': ((-42, -22, 34), (-2, 8, 0), 40),
+    'garden':  ((30, -4, 2.0), (12, 7, 3), 24),
+    'top':     ((12, 4, 60), (12, 4, 0), 30),
+}
+if args.render:
+    R.setup_world()
+    for v in args.views.split(','):
+        loc, tgt, lens = VIEWS[v]
+        cam = R.camera('Cam_' + v, loc, tgt, lens)
+        R.render(cam, os.path.join(args.out, f'{v}.png'), res=args.res, samples=args.samples)

@@ -1,0 +1,231 @@
+"""Procedural materials (no external textures) for the Coppice Avenue model."""
+import bpy
+
+_cache = {}
+
+def _new(name):
+    m = bpy.data.materials.get(name)
+    if m: return m, None
+    m = bpy.data.materials.new(name); m.use_nodes = True
+    nt = m.node_tree
+    return m, nt
+
+def _bsdf(nt):
+    return nt.nodes['Principled BSDF']
+
+def _worlduv(nt, sx=1.0, sz=1.0):
+    """Vector (u, v, 0) with u = X+Y (axis-aligned walls) and v = Z, scaled."""
+    tc = nt.nodes.new('ShaderNodeTexCoord')
+    sep = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(tc.outputs['Object'], sep.inputs[0])
+    add = nt.nodes.new('ShaderNodeMath'); add.operation = 'ADD'
+    nt.links.new(sep.outputs[0], add.inputs[0]); nt.links.new(sep.outputs[1], add.inputs[1])
+    comb = nt.nodes.new('ShaderNodeCombineXYZ')
+    mu = nt.nodes.new('ShaderNodeMath'); mu.operation = 'MULTIPLY'; mu.inputs[1].default_value = sx
+    mv = nt.nodes.new('ShaderNodeMath'); mv.operation = 'MULTIPLY'; mv.inputs[1].default_value = sz
+    nt.links.new(add.outputs[0], mu.inputs[0]); nt.links.new(sep.outputs[2], mv.inputs[0])
+    nt.links.new(mu.outputs[0], comb.inputs[0]); nt.links.new(mv.outputs[0], comb.inputs[1])
+    return comb.outputs[0]
+
+def _bump(nt, bsdf, height_socket, strength=0.2, dist=0.01):
+    b = nt.nodes.new('ShaderNodeBump'); b.inputs['Strength'].default_value = strength
+    b.inputs['Distance'].default_value = dist
+    nt.links.new(height_socket, b.inputs['Height']); nt.links.new(b.outputs[0], bsdf.inputs['Normal'])
+
+def _grey_vary(nt, color_socket, scale, amount):
+    """Multiply a colour by a smooth grey noise in [1-amount, 1+amount/2] (no hue shift)."""
+    n = nt.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = scale
+    n.inputs['Detail'].default_value = 4.0
+    mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs['From Min'].default_value = 0.3; mr.inputs['From Max'].default_value = 0.7
+    mr.inputs['To Min'].default_value = 1.0 - amount; mr.inputs['To Max'].default_value = 1.0 + amount / 2
+    nt.links.new(n.outputs['Fac'], mr.inputs['Value'])
+    mix = nt.nodes.new('ShaderNodeVectorMath'); mix.operation = 'SCALE'
+    nt.links.new(color_socket, mix.inputs[0]); nt.links.new(mr.outputs[0], mix.inputs['Scale'])
+    return mix.outputs[0]
+
+def plain(name, rgb, rough=0.5, metal=0.0, noise_bump=0.0, noise_scale=40.0):
+    m, nt = _new(name)
+    if nt is None: return m
+    b = _bsdf(nt); b.inputs['Base Color'].default_value = (*rgb, 1)
+    b.inputs['Roughness'].default_value = rough; b.inputs['Metallic'].default_value = metal
+    if noise_bump:
+        n = nt.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = noise_scale
+        n.inputs['Detail'].default_value = 8
+        _bump(nt, b, n.outputs['Fac'], noise_bump, 0.002)
+    m.diffuse_color = (*rgb, 1)
+    return m
+
+def render_white():
+    return plain('Render_White', (0.86, 0.85, 0.82), 0.9, noise_bump=0.25, noise_scale=120)
+
+def paint(name='Paint_Wall', rgb=(0.88, 0.88, 0.86)):
+    return plain(name, rgb, 0.7)
+
+def brick():
+    m, nt = _new('Brick_Buff')
+    if nt is None: return m
+    b = _bsdf(nt)
+    t = nt.nodes.new('ShaderNodeTexBrick')
+    t.offset = 0.5; t.squash = 1.0
+    t.inputs['Scale'].default_value = 1.0
+    t.inputs['Brick Width'].default_value = 0.225; t.inputs['Row Height'].default_value = 0.075
+    t.inputs['Mortar Size'].default_value = 0.010; t.inputs['Bias'].default_value = 0.0
+    t.inputs['Color1'].default_value = (0.62, 0.40, 0.28, 1)
+    t.inputs['Color2'].default_value = (0.72, 0.55, 0.40, 1)
+    t.inputs['Mortar'].default_value = (0.74, 0.70, 0.62, 1)
+    nt.links.new(_worlduv(nt), t.inputs['Vector'])
+    nt.links.new(_grey_vary(nt, t.outputs['Color'], 6.0, 0.25), b.inputs['Base Color'])
+    b.inputs['Roughness'].default_value = 0.92
+    inv = nt.nodes.new('ShaderNodeMath'); inv.operation = 'SUBTRACT'; inv.inputs[0].default_value = 1.0
+    nt.links.new(t.outputs['Fac'], inv.inputs[1])
+    _bump(nt, b, inv.outputs[0], 0.6, 0.004)
+    m.diffuse_color = (0.66, 0.47, 0.34, 1)
+    return m
+
+def roof_tile():
+    m, nt = _new('Roof_PlainTile')
+    if nt is None: return m
+    b = _bsdf(nt)
+    t = nt.nodes.new('ShaderNodeTexBrick'); t.offset = 0.5; t.inputs['Scale'].default_value = 1.0
+    t.inputs['Brick Width'].default_value = 0.165; t.inputs['Row Height'].default_value = 0.075
+    t.inputs['Mortar Size'].default_value = 0.004
+    t.inputs['Color1'].default_value = (0.42, 0.20, 0.12, 1); t.inputs['Color2'].default_value = (0.55, 0.30, 0.18, 1)
+    t.inputs['Mortar'].default_value = (0.10, 0.06, 0.04, 1)
+    nt.links.new(_worlduv(nt, 1.0, 1.0), t.inputs['Vector'])
+    nt.links.new(_grey_vary(nt, t.outputs['Color'], 1.5, 0.35), b.inputs['Base Color'])
+    b.inputs['Roughness'].default_value = 0.85
+    inv = nt.nodes.new('ShaderNodeMath'); inv.operation = 'SUBTRACT'; inv.inputs[0].default_value = 1.0
+    nt.links.new(t.outputs['Fac'], inv.inputs[1])
+    _bump(nt, b, inv.outputs[0], 0.8, 0.01)
+    m.diffuse_color = (0.5, 0.26, 0.16, 1)
+    return m
+
+def oak_floor(name='Floor_Oak', light=1.0):
+    m, nt = _new(name)
+    if nt is None: return m
+    b = _bsdf(nt)
+    tc = nt.nodes.new('ShaderNodeTexCoord')
+    t = nt.nodes.new('ShaderNodeTexBrick'); t.offset = 0.37; t.offset_frequency = 1
+    t.inputs['Brick Width'].default_value = 1.9; t.inputs['Row Height'].default_value = 0.19
+    t.inputs['Mortar Size'].default_value = 0.0015
+    t.inputs['Color1'].default_value = (0.55 * light, 0.33 * light, 0.17 * light, 1)
+    t.inputs['Color2'].default_value = (0.66 * light, 0.43 * light, 0.24 * light, 1)
+    t.inputs['Mortar'].default_value = (0.25, 0.15, 0.08, 1)
+    nt.links.new(tc.outputs['Object'], t.inputs['Vector'])
+    wave = nt.nodes.new('ShaderNodeTexWave'); wave.wave_type = 'BANDS'; wave.bands_direction = 'X'
+    wave.inputs['Scale'].default_value = 3; wave.inputs['Distortion'].default_value = 8
+    wave.inputs['Detail'].default_value = 4
+    nt.links.new(tc.outputs['Object'], wave.inputs['Vector'])
+    mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.blend_type = 'MULTIPLY'
+    mix.inputs['Factor'].default_value = 0.25
+    nt.links.new(t.outputs['Color'], mix.inputs[6]); nt.links.new(wave.outputs['Color'], mix.inputs[7])
+    nt.links.new(mix.outputs[2], b.inputs['Base Color'])
+    b.inputs['Roughness'].default_value = 0.35
+    inv = nt.nodes.new('ShaderNodeMath'); inv.operation = 'SUBTRACT'; inv.inputs[0].default_value = 1.0
+    nt.links.new(t.outputs['Fac'], inv.inputs[1])
+    _bump(nt, b, inv.outputs[0], 0.3, 0.001)
+    m.diffuse_color = (0.6, 0.38, 0.2, 1)
+    return m
+
+def carpet(name='Carpet', rgb=(0.62, 0.58, 0.52)):
+    return plain(name, rgb, 0.98, noise_bump=0.5, noise_scale=400)
+
+def tiles(name='Tile_Porcelain', rgb=(0.82, 0.81, 0.78), size=0.6, grout=(0.6, 0.6, 0.58)):
+    m, nt = _new(name)
+    if nt is None: return m
+    b = _bsdf(nt)
+    tc = nt.nodes.new('ShaderNodeTexCoord')
+    t = nt.nodes.new('ShaderNodeTexBrick'); t.offset = 0.0
+    t.inputs['Brick Width'].default_value = size; t.inputs['Row Height'].default_value = size
+    t.inputs['Mortar Size'].default_value = 0.003
+    t.inputs['Color1'].default_value = (*rgb, 1); t.inputs['Color2'].default_value = (rgb[0] * 0.97, rgb[1] * 0.97, rgb[2] * 0.97, 1)
+    t.inputs['Mortar'].default_value = (*grout, 1)
+    nt.links.new(tc.outputs['Object'], t.inputs['Vector'])
+    nt.links.new(t.outputs['Color'], b.inputs['Base Color'])
+    b.inputs['Roughness'].default_value = 0.25
+    m.diffuse_color = (*rgb, 1)
+    return m
+
+def glass():
+    m, nt = _new('Glass')
+    if nt is None: return m
+    b = _bsdf(nt)
+    b.inputs['Base Color'].default_value = (0.9, 0.95, 0.95, 1)
+    b.inputs['Roughness'].default_value = 0.0
+    b.inputs['Transmission Weight'].default_value = 1.0
+    b.inputs['IOR'].default_value = 1.45
+    m.diffuse_color = (0.6, 0.75, 0.8, 0.3)
+    return m
+
+def joinery():          # external windows/doors: pale blue-grey paint
+    return plain('Paint_Joinery', (0.47, 0.53, 0.55), 0.45)
+
+def white_wood():
+    return plain('Paint_WhiteWood', (0.86, 0.86, 0.84), 0.4)
+
+def stone():
+    return plain('Stone_Recon', (0.80, 0.76, 0.68), 0.85, noise_bump=0.3, noise_scale=60)
+
+def lead():
+    return plain('Lead_Grey', (0.16, 0.17, 0.18), 0.6, metal=0.0, noise_bump=0.05, noise_scale=8)
+
+def zinc():
+    return plain('Zinc_Grey', (0.40, 0.43, 0.45), 0.5, metal=0.25)
+
+def alu_grey():
+    return plain('Alu_Grey', (0.42, 0.47, 0.49), 0.35, metal=0.5)
+
+def black_metal():
+    return plain('Metal_Black', (0.03, 0.03, 0.03), 0.4, metal=0.6)
+
+def stain_wood():
+    m, nt = _new('Timber_Stained')
+    if nt is None: return m
+    b = _bsdf(nt)
+    w = nt.nodes.new('ShaderNodeTexWave'); w.wave_type = 'BANDS'; w.bands_direction = 'Z'
+    w.inputs['Scale'].default_value = 12; w.inputs['Distortion'].default_value = 6
+    cr = nt.nodes.new('ShaderNodeValToRGB')
+    cr.color_ramp.elements[0].color = (0.18, 0.09, 0.04, 1); cr.color_ramp.elements[1].color = (0.32, 0.17, 0.08, 1)
+    nt.links.new(w.outputs['Fac'], cr.inputs[0]); nt.links.new(cr.outputs[0], b.inputs['Base Color'])
+    b.inputs['Roughness'].default_value = 0.55
+    m.diffuse_color = (0.28, 0.15, 0.07, 1)
+    return m
+
+def paving():
+    m, nt = _new('Paving_Block')
+    if nt is None: return m
+    b = _bsdf(nt)
+    tc = nt.nodes.new('ShaderNodeTexCoord')
+    t = nt.nodes.new('ShaderNodeTexBrick'); t.offset = 0.5
+    t.inputs['Brick Width'].default_value = 0.2; t.inputs['Row Height'].default_value = 0.1
+    t.inputs['Mortar Size'].default_value = 0.004
+    t.inputs['Color1'].default_value = (0.42, 0.24, 0.17, 1); t.inputs['Color2'].default_value = (0.52, 0.32, 0.22, 1)
+    t.inputs['Mortar'].default_value = (0.55, 0.5, 0.42, 1)
+    nt.links.new(tc.outputs['Object'], t.inputs['Vector'])
+    nt.links.new(t.outputs['Color'], b.inputs['Base Color'])
+    b.inputs['Roughness'].default_value = 0.9
+    m.diffuse_color = (0.48, 0.29, 0.2, 1)
+    return m
+
+def patio():
+    return tiles('Patio_Sandstone', (0.72, 0.65, 0.54), 0.6, (0.5, 0.46, 0.4))
+
+def grass():
+    m, nt = _new('Grass')
+    if nt is None: return m
+    b = _bsdf(nt)
+    n = nt.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = 80
+    cr = nt.nodes.new('ShaderNodeValToRGB')
+    cr.color_ramp.elements[0].color = (0.10, 0.22, 0.04, 1); cr.color_ramp.elements[1].color = (0.25, 0.42, 0.08, 1)
+    nt.links.new(n.outputs['Fac'], cr.inputs[0]); nt.links.new(cr.outputs[0], b.inputs['Base Color'])
+    b.inputs['Roughness'].default_value = 0.95
+    m.diffuse_color = (0.18, 0.33, 0.06, 1)
+    return m
+
+def all_core():
+    return dict(render=render_white(), brick=brick(), tile=roof_tile(), paint=paint(),
+                ceiling=paint('Paint_Ceiling', (0.92, 0.92, 0.91)), oak=oak_floor(), carpet=carpet(),
+                ptile=tiles(), glass=glass(), joinery=joinery(), white=white_wood(), stone=stone(),
+                lead=lead(), zinc=zinc(), alu=alu_grey(), black=black_metal(), timber=stain_wood(),
+                paving=paving(), patio=patio(), grass=grass(),
+                slab=plain('Concrete', (0.5, 0.5, 0.48), 0.9),
+                skirting=plain('Paint_Skirting', (0.9, 0.9, 0.88), 0.35))
