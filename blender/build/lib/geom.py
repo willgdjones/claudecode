@@ -85,7 +85,7 @@ def _add_prism(bm, poly, z0, z1, mi_side=0, mi_top=None, mi_bot=None):
 def weld(bm, dist=1e-5):
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=dist)
 
-def boolean_diff(target, cutters, solver='MANIFOLD'):
+def boolean_diff(target, cutters, solver='MANIFOLD', op='DIFFERENCE'):
     """Apply a difference boolean using a temporary collection of cutter objects."""
     if not cutters: return
     tmp = bpy.data.collections.new('_cutters_tmp')
@@ -93,7 +93,7 @@ def boolean_diff(target, cutters, solver='MANIFOLD'):
     for c in cutters:
         for col in list(c.users_collection): col.objects.unlink(c)
         tmp.objects.link(c)
-    mod = target.modifiers.new('cut', 'BOOLEAN'); mod.operation = 'DIFFERENCE'
+    mod = target.modifiers.new('cut', 'BOOLEAN'); mod.operation = op
     mod.operand_type = 'COLLECTION'; mod.collection = tmp; mod.solver = solver
     if solver == 'EXACT': mod.use_self = False; mod.use_hole_tolerant = True
     dg = bpy.context.evaluated_depsgraph_get()

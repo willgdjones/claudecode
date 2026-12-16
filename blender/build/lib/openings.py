@@ -93,7 +93,21 @@ def build_opening(inf, footprint, mats, coll, interior_open=False):
     ext = inf['ext']
     frame_w = 0.065; fd = 0.09                 # frame width, depth
     wf = T - 0.10 - fd if ext else T / 2 - fd / 2   # frame inner plane (w)
-    if k == 'window':
+    if k == 'screen':
+        # full-height fixed glazed screen (double-height hall): heavy mullions + transoms
+        _box(bm, M, 0, wf, zs, frame_w, wf + fd, ze, J); _box(bm, M, W - frame_w, wf, zs, W, wf + fd, ze, J)
+        _box(bm, M, 0, wf, zs, W, wf + fd, zs + frame_w, J); _box(bm, M, 0, wf, ze - frame_w, W, wf + fd, ze, J)
+        n = max(2, round(W / 0.72)); mw = 0.07
+        sw = (W - 2 * frame_w - mw * (n - 1)) / n
+        for i in range(1, n):
+            u = frame_w + i * sw + (i - 1) * mw
+            _box(bm, M, u, wf, zs, u + mw, wf + fd, ze, J)
+        for zt in o.get('transoms', ()):
+            _box(bm, M, frame_w, wf, z0 + zt - 0.035, W - frame_w, wf + fd, z0 + zt + 0.035, J)
+        _box(bm, M, frame_w, wf + fd / 2 - 0.004, zs + frame_w, W - frame_w, wf + fd / 2 + 0.004, ze - frame_w, GL)
+        if ext and zs <= z0 + 0.05:
+            _box(bm, M, -0.05, wf + fd - 0.01, z0 - 0.06, W + 0.05, T + 0.05, z0 + 0.01, ST)
+    elif k == 'window':
         # outer frame
         _box(bm, M, 0, wf, zs, frame_w, wf + fd, ze, J); _box(bm, M, W - frame_w, wf, zs, W, wf + fd, ze, J)
         _box(bm, M, 0, wf, zs, W, wf + fd, zs + frame_w, J); _box(bm, M, 0, wf, ze - frame_w, W, wf + fd, ze, J)
@@ -121,6 +135,10 @@ def build_opening(inf, footprint, mats, coll, interior_open=False):
             _box(bm, M, -0.04, -0.025, zs - 0.03, W + 0.04, wf + 0.01, zs, WH)
             # stone head (lintel) on rendered/brick facade
             _box(bm, M, -0.06, T - 0.01, ze, W + 0.06, T + 0.015, ze + 0.17, ST) if o.get('head_stone', True) else None
+    elif k == 'recess':
+        t = 0.02
+        _box(bm, M, 0, 0, zs, t, T, ze, WH); _box(bm, M, W - t, 0, zs, W, T, ze, WH)
+        _box(bm, M, 0, -0.01, zs - 0.03, W, T, zs, WH)
     elif k in ('door', 'double', 'cupboard', 'slider', 'arch'):
         _lining_and_architrave(bm, M, W, T, z0, ze, WH)
         if k != 'arch':

@@ -38,24 +38,20 @@ def ext_first(x, y, z, nx, ny):
 def ext_garage(x, y, z, nx, ny):
     return 'brick' if z < 2.2 else 'render'
 
-def build_floor(name, walls, openings, z0, z1, rule, parent, split_z=()):
+def build_floor(name, walls, openings, z0, z1, rule, parent, split_z=(), zf=None):
     c = coll(name, parent)
-    ob, info, U, fp = ST.build_walls(plan, name.split('_')[0].lower(), walls, openings, z0, z1, M, c, rule, split_z=split_z)
+    ob, info, U, fp = ST.build_walls(plan, name.split('_')[0].lower(), walls, openings, z0, z1, M, c, rule, split_z=split_z, zf=zf)
     for inf in info:
         OP.build_opening(inf, fp, M, c)
     return ob, info, U, fp
 
 # ---------------------------------------------------------------- house
 L = P.LEVELS
-g_ob, g_info, g_U, g_fp = build_floor('Ground_floor', P.GROUND_WALLS, P.GROUND_OPENINGS, -0.15, L['first']['z'], ext_ground, C_HOUSE)
+g_ob, g_info, g_U, g_fp = build_floor('Ground_floor', P.GROUND_WALLS, P.GROUND_OPENINGS, -0.15, L['first']['z'], ext_ground, C_HOUSE, zf=0.0)
 f_ob, f_info, f_U, f_fp = build_floor('First_floor', P.FIRST_WALLS, P.FIRST_OPENINGS, L['first']['z'], 5.85, ext_first, C_HOUSE)
 
-# slabs (structure between floors) and simple floor finishes
-ST.build_floor_slab('Slab_ground', g_fp, 0.0, 0.15, M['slab'], C_HOUSE)
-ST.build_floor_slab('Slab_first', f_fp.buffer(-0.01), L['first']['z'], L['first']['z'] - L['ground']['ceiling'], M['slab'], C_HOUSE)
-
 # ---------------------------------------------------------------- garage / studio
-k_ob, k_info, k_U, k_fp = build_floor('Garage_ground', P.GARAGE_WALLS, P.GARAGE_OPENINGS, -0.10, P.GARAGE['eaves'], ext_garage, C_GARAGE, split_z=(2.2,))
+k_ob, k_info, k_U, k_fp = build_floor('Garage_ground', P.GARAGE_WALLS, P.GARAGE_OPENINGS, -0.10, P.GARAGE['eaves'], ext_garage, C_GARAGE, split_z=(2.2,), zf=0.0)
 ST.build_floor_slab('Slab_garage', k_fp, 0.0, 0.10, M['slab'], C_GARAGE)
 ST.build_floor_slab('Slab_studio', k_fp.buffer(-0.01), P.GARAGE['studio_floor'], 0.25, M['slab'], C_GARAGE)
 
@@ -149,6 +145,60 @@ DP = [  # (x, y, z_bottom, z_top, offset to gutter)
 for (x, y, z0, z1, off) in DP: EX.downpipe(bm, x, y, z0, z1, off)
 G.obj_from_bm(bm, 'Downpipes', C_HOUSE, [M['black']])
 
+# light well over the stair: lined shaft from first-floor ceiling to the roof + two rooflights
+lw = P.STAIR_LIGHTWELL
+bm = bmesh.new()
+z_c = L['first']['z'] + L['first']['ceiling']
+G.add_prism(bm, sbox(lw[0] - 0.06, lw[1] - 0.06, lw[2] + 0.06, lw[3] + 0.06).difference(sbox(*lw)), z_c, 7.6, 0)
+G.obj_from_bm(bm, 'Stair_lightwell', C_HOUSE, [M['ceiling']])
+for i, (a_, b_) in enumerate(((8.15, 9.05), (9.2, 10.1))):
+    RF.build_rooflight(f'stair_{i}', RS['wing_core'], 'yhi', a_, b_, 0.55, 1.75, M, C_DORM, RO['wing_core'])
+
+# ---------------------------------------------------------------- interior: second floor, slabs, finishes, stairs
+from lib import interior as IN
+C_INT = coll('Interior', C_HOUSE)
+st_main = IN.main_stair(P, M, C_INT)
+st_loft = IN.loft_stair(P, M, C_INT)
+sec_open = list(P.SECOND_OPENINGS)
+for i, (side, p0, p1) in enumerate(P.DORMERS):
+    line = 1400.5 if side == 'front' else 1535
+    sec_open.append(dict(id=f's_dormer_{i}', at=('v', line, p0 + 3, p1 - 3), kind='recess', sill=1.0, head=2.7))
+s_ob, s_info, s_U, s_fp = build_floor('Second_floor', P.SECOND_WALLS, sec_open, L['second']['z'], 8.6, ext_first, C_HOUSE)
+clip = RF.solid_mesh(RF.inner_spec(RS['main']), L['second']['z'] - 0.5, 'clip_second', bpy.context.scene.collection)
+G.boolean_diff(s_ob, [clip], op='INTERSECT')
+for o in list(bpy.data.objects):          # openings' linings above the roof line are clipped too
+    if o.name.startswith('Op_s_dormer'):
+        c2 = RF.solid_mesh(RF.inner_spec(RS['main']), L['second']['z'] - 0.5, 'clip_' + o.name, bpy.context.scene.collection)
+        G.boolean_diff(o, [c2], op='INTERSECT')
+
+ST.build_floor_slab('Slab_ground', g_fp, -0.012, 0.15, M['slab'], C_HOUSE)
+ST.build_floor_slab('Slab_first', f_fp.buffer(-0.01).difference(st_main['hole']).difference(sbox(*P.HALL_VOID)), L['first']['z'] - 0.012,
+                    L['first']['z'] - L['ground']['ceiling'] - 0.012, M['ceiling'], C_HOUSE)
+ST.build_floor_slab('Slab_second', s_fp.buffer(-0.005).difference(st_loft['hole']), L['second']['z'] - 0.012,
+                    0.288, M['ceiling'], C_HOUSE)
+z_c1 = L['first']['z'] + L['first']['ceiling']
+ST.build_floor_slab('Ceiling_first', f_fp.buffer(-0.01).difference(s_fp.buffer(0.01)).difference(sbox(*P.STAIR_LIGHTWELL)), z_c1 + 0.05, 0.05, M['ceiling'], C_HOUSE)
+ST.build_floor_slab('Slab_garden_room_join', sbox(17.0, 4.24, 20.3, 10.9).difference(g_fp), -0.012, 0.15, M['slab'], C_HOUSE)
+
+ROOMS_BY_FLOOR = {}
+for fl, (U_, fp_, ob_, info_, z_, zc_, dflt) in {
+        'ground': (g_U, g_fp, g_ob, g_info, 0.0, L['ground']['ceiling'], 'oak'),
+        'first': (f_U, f_fp, f_ob, f_info, L['first']['z'], z_c1, 'carpet'),
+        'second': (s_U, s_fp, s_ob, s_info, L['second']['z'], None, 'carpet')}.items():
+    rooms = IN.rooms_for(P, plan, fl, U_, fp_, dflt)
+    IN.floors(f'Floors_{fl}', rooms, info_, z_, M, C_INT, dflt)
+    IN.paint_walls(ob_, rooms, M, P)
+    IN.skirting(f'Skirting_{fl}', rooms, info_, z_, M, C_INT)
+    if zc_:
+        IN.downlights(f'Downlights_{fl}', rooms, zc_, M, C_INT, skip=('Sitting Room',))
+        IN.cornice(f'Cornice_{fl}', rooms, zc_, M, C_INT, size=0.12 if fl == 'ground' else 0.08)
+    ROOMS_BY_FLOOR[fl] = rooms
+    print(fl, [(r['name'], round(r['poly'].area, 1), r['finish']) for r in rooms])
+
+# fireplace on the sitting-room chimney breast + pendant
+IN.fireplace(((136 + 175) / 2 - P.X0) * P.S, (P.Y0 - 418) * P.S, 0.0, M, C_INT)
+IN.pendant(4.0, 3.2, L['ground']['ceiling'], M, C_INT, 'Pendant_sitting')
+
 print('stage1 done', len(bpy.data.objects))
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(args.out, 'coppice_avenue.blend'))
 
@@ -161,6 +211,9 @@ VIEWS = {
     'front':   ((-16, 6, 1.7), (4, 7, 3), 24),
     'photo00': ((-33, -1.0, 1.6), (0, 9.0, 3.8), 26),
     'garage_gable': ((-22, 6, 3.5), (-13, 11.5, 3.8), 35),
+    'cut_ground': ((6, -12, 24), (9, 7, 0), 30, 2.5),
+    'cut_first': ((6, -12, 27), (9, 7, 3), 30, 5.3),
+    'cut_second': ((4, -6, 20), (4, 7, 5.75), 30, 8.0),
     'aerial23': ((-42, -22, 34), (-2, 8, 0), 40),
     'garden':  ((30, -4, 2.0), (12, 7, 3), 24),
     'top':     ((12, 4, 60), (12, 4, 0), 30),
@@ -168,6 +221,12 @@ VIEWS = {
 if args.render:
     R.setup_world()
     for v in args.views.split(','):
-        loc, tgt, lens = VIEWS[v]
+        loc, tgt, lens = VIEWS[v][:3]
+        zcut = VIEWS[v][3] if len(VIEWS[v]) > 3 else None
+        for o in bpy.data.objects:
+            if o.type != 'MESH': continue
+            if zcut is None: o.hide_render = False; continue
+            zmin = min((o.matrix_world @ G.Vector(c)).z for c in o.bound_box)
+            o.hide_render = zmin > zcut or o.name.startswith(('Chimney', 'Downpipes', 'Roof', 'Porch', 'Rooflight', 'Dormer'))
         cam = R.camera('Cam_' + v, loc, tgt, lens)
         R.render(cam, os.path.join(args.out, f'{v}.png'), res=args.res, samples=args.samples)

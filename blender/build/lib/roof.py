@@ -351,3 +351,35 @@ def build_rooflight(name, spec, s, a, b, n0, n1, mats, coll, roof_ob=None):
         cob = bpy.data.objects.new('cut_' + name, bpy_mesh_from(bmc, 'cut_' + name)); bpy.context.scene.collection.objects.link(cob)
         G.boolean_diff(roof_ob, [cob])
     return ob
+
+
+def solid_mesh(spec, zbase, name, coll):
+    """Closed solid of the roof's OUTER surface extended vertically down to zbase (no overhang)."""
+    zl, zt = spec.levels()
+    rings = [_ring(spec, zbase)]
+    for s_ in SIDES: pass
+    x0, y0, x1, y1 = spec.r
+    rings[0] = [(x0, y0, zbase), (x1, y0, zbase), (x1, y1, zbase), (x0, y1, zbase)]
+    for z in zl:
+        if z < spec.e - 1e-9: continue
+        rings.append(_ring(spec, z))
+    bm = bmesh.new()
+    vs = [[bm.verts.new(p) for p in r] for r in rings]
+    bm.faces.new(vs[0][::-1]); bm.faces.new(vs[-1])
+    for k in range(len(vs) - 1):
+        for i in range(4):
+            j = (i + 1) % 4
+            bm.faces.new([vs[k][i], vs[k][j], vs[k + 1][j], vs[k + 1][i]])
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return G.obj_from_bm(bm, name, coll)
+
+def inner_spec(spec):
+    """Spec whose outer surface is the given roof's inner (ceiling) surface."""
+    import copy
+    s2 = copy.copy(s2) if False else copy.copy(spec)
+    s2.e = spec.e - spec.th / math.cos(spec.a)
+    s2.zr = s2.e + s2.short / 2 * s2.t
+    s2.cap = None if spec.cap is None else spec.cap - spec.th
+    s2.o = 0.0
+    return s2

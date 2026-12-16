@@ -38,11 +38,13 @@ def find_wall_thickness(plan, floor, walls, axis, line, a, b):
             best = (x0, x1) if best is None else (min(best[0], x0), max(best[1], x1))
     return best
 
-def build_walls(plan, floor, walls, openings, z0, z1, mats, coll, ext_rule, zint1=None, split_z=()):
+def build_walls(plan, floor, walls, openings, z0, z1, mats, coll, ext_rule, zint1=None, split_z=(), zf=None):
     """Extrude wall union, cut openings, assign interior/exterior materials per face.
     ext_rule(x, y, z, nx, ny) -> material key for exterior faces."""
+    zf = z0 if zf is None else zf
     U = wall_union(plan, floor, walls)
-    footprint = unary_union([Polygon(g.exterior) for g in (U.geoms if isinstance(U, MultiPolygon) else [U])])
+    UV = wall_union(plan, floor, walls, kinds=('ext', 'int', 'virt'))
+    footprint = unary_union([Polygon(g.exterior) for g in (UV.geoms if isinstance(UV, MultiPolygon) else [UV])])
     bm = bmesh.new()
     G.add_prism(bm, U, z0, z1, 0)
     ob = G.obj_from_bm(bm, f'Walls_{floor}', coll, [mats['paint']])
@@ -54,12 +56,12 @@ def build_walls(plan, floor, walls, openings, z0, z1, mats, coll, ext_rule, zint
         if th is None:
             th = (line - 0.06, line + 0.06)
         c0, c1 = th[0] - 0.05, th[1] + 0.05
-        zs = z0 + o.get('sill', 0.0) if o['kind'] in ('window',) else z0 - 0.01
-        if o['kind'] in ('window',) and o.get('sill', 0) <= 0.01: zs = z0 - 0.01
-        ze = z0 + o.get('head', 2.1)
+        zs = zf + o.get('sill', 0.0) if o['kind'] in ('window', 'recess', 'screen') else z0 - 0.01
+        if o['kind'] in ('window', 'screen') and o.get('sill', 0) <= 0.01: zs = z0 - 0.01
+        ze = zf + o.get('head', 2.1)
         if axis == 'x': cutters.append(G.cutter_box('cut_' + o['id'], a, c0, zs, b, c1, ze))
         else: cutters.append(G.cutter_box('cut_' + o['id'], c0, a, zs, c1, b, ze))
-        info.append(dict(o=o, axis=axis, a=a, b=b, t0=th[0], t1=th[1], zs=zs, ze=ze, z0=z0,
+        info.append(dict(o=o, axis=axis, a=a, b=b, t0=th[0], t1=th[1], zs=max(zs, zf), ze=ze, z0=zf,
                          ext=_is_ext(walls, o, plan, floor, axis, line, a, b)))
     G.boolean_diff(ob, cutters)
     if split_z:
@@ -94,9 +96,11 @@ def build_walls(plan, floor, walls, openings, z0, z1, mats, coll, ext_rule, zint
         for inf in info:
             if not inf['ext']: continue
             if inf['axis'] == 'x':
+                if abs(n.y) > 0.5: continue
                 if inf['a'] - 0.02 <= c.x <= inf['b'] + 0.02 and inf['t0'] - 0.01 <= c.y <= inf['t1'] + 0.01 and inf['zs'] - 0.02 <= c.z <= inf['ze'] + 0.02:
                     p.material_index = mi(ext_rule(c.x, c.y, c.z, 0, 0)); break
             else:
+                if abs(n.x) > 0.5: continue
                 if inf['a'] - 0.02 <= c.y <= inf['b'] + 0.02 and inf['t0'] - 0.01 <= c.x <= inf['t1'] + 0.01 and inf['zs'] - 0.02 <= c.z <= inf['ze'] + 0.02:
                     p.material_index = mi(ext_rule(c.x, c.y, c.z, 0, 0)); break
     return ob, info, U, footprint

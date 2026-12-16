@@ -76,6 +76,7 @@ GROUND_WALLS = [
     (580, 308, 590, 319, 'ext'), (684, 307, 695, 319, 'ext'),
     (582, 206, 586, 212, 'ext'), (582, 254, 586, 260, 'ext'),   # piers kitchen|garden room
     (689, 229, 695, 236, 'ext'),  # bifold centre post
+    (584, 159, 586, 308, 'virt'), # kitchen/dining | garden room (open; closes the room polygon only)
 ]
 
 GROUND_OPENINGS = [
@@ -95,7 +96,7 @@ GROUND_OPENINGS = [
     dict(id='g_sit_fr1', at=('v', 256, 300, 332), kind='french', head=2.25, src='pano'),
     dict(id='g_sit_fr2', at=('v', 256, 368, 400), kind='french', head=2.25, src='pano'),
     # hall / stair / utility
-    dict(id='g_hall_south', at=('h', 280, 262, 308), kind='window', sill=0.90, head=2.25),
+    dict(id='g_hall_south', at=('h', 280, 262, 308), kind='screen', sill=0.0, head=2.96, transoms=(2.25,), src='pano'),
     dict(id='g_stair_north', at=('h', 124, 268, 314), kind='window', sill=1.20, head=2.25),
     dict(id='g_util_win', at=('h', 93, 334, 343), kind='window', sill=1.05, head=2.25),
     dict(id='g_util_door', at=('h', 93, 344, 365), kind='extdoor', head=2.10),
@@ -176,7 +177,7 @@ FIRST_OPENINGS = [
     dict(id='f_end_w2', at=('h', 428, 888, 918), kind='window', sill=0.75, head=2.15),
     dict(id='f_bed5_rear', at=('v', 953, 371, 401), kind='window', sill=0.75, head=2.15),
     dict(id='f_stair_n', at=('h', 124, 963, 1009), kind='window', sill=0.90, head=2.15),
-    dict(id='f_land_s', at=('h', 281, 960, 1006), kind='window', sill=0.75, head=2.15),
+    dict(id='f_land_s', at=('h', 281, 960, 1006), kind='screen', sill=0.0, head=2.15, transoms=(0.9,), src='pano'),
     dict(id='f_bath_n', at=('h', 94, 1036, 1066), kind='window', sill=1.00, head=2.15),
     dict(id='f_pb_w1', at=('v', 1281, 200, 217), kind='window', sill=0.75, head=2.15),
     dict(id='f_pb_balc', at=('v', 1281, 218, 258), kind='french', head=2.15),
@@ -192,7 +193,6 @@ FIRST_OPENINGS = [
     dict(id='f_dress_door', at=('h', 280, 772, 818), kind='double', head=2.05),
     dict(id='f_bed2_door', at=('v', 911, 288, 308), kind='door', head=2.05),
     dict(id='f_bed5_door', at=('h', 315, 920, 941), kind='door', head=2.05),
-    dict(id='f_stair2', at=('h', 280, 841, 909), kind='arch', head=2.05),
     dict(id='f_fbath_door', at=('v', 1113, 192, 213), kind='door', head=2.05),
     dict(id='f_dress2_door', at=('h', 189, 1134, 1155), kind='slider', head=2.05),
     dict(id='f_corr_door', at=('v', 1071, 222, 243), kind='door', head=2.05),
@@ -245,3 +245,43 @@ STUDIO_WALLS = [
     (588, 518, 592, 600, 'int'), (588, 597, 640, 602, 'int'),   # stair enclosure
 ]
 STUDIO_DORMERS = [(422, 457), (480, 515), (537, 572)]   # studio drawing px x-ranges
+
+# ================================================================= ROOMS (label point in the floor's own px, floor finish,
+# wall paint) – finishes and colours taken from the 360 tour
+ROOMS = {
+    'ground': [
+        ('Play Room', (110, 120), 'oak', 'blue'), ('Boot Room', (215, 120), 'oak', None),
+        ('Lobby', (92, 225), 'oak', None), ('Cloaks', (92, 268), 'oak', None), ('Hall', (200, 222), 'oak', None),
+        ('WC', (205, 265), 'oak', 'charcoal'), ('Sitting Room', (150, 350), 'oak', None),
+        ('Stair Hall', (290, 230), 'oak', None), ('Utility', (345, 150), 'ptile', None),
+        ('Kitchen', (430, 170), 'oak', None), ('Family Room', (400, 310), 'oak', None),
+        ('Dining', (540, 230), 'oak', None),
+    ],
+    'first': [
+        ('Bedroom 4', (810, 120), 'carpet', None), ('Bathroom', (915, 135), 'ptile', None),
+        ('Ensuite 2', (790, 218), 'ptile', None), ('Dressing 2', (790, 260), 'carpet', None),
+        ('Bedroom 2', (800, 360), 'carpet', None), ('Bedroom 5', (900, 370), 'carpet', 'green'),
+        ('Landing', (980, 200), 'carpet', None), ('Family Bathroom', (1065, 150), 'ptile', None),
+        ('Dressing Room', (1140, 140), 'carpet', None), ('Corridor', (1110, 235), 'carpet', None),
+        ('Principal Bedroom', (1225, 235), 'carpet', 'pink'), ('Bedroom 3', (1120, 320), 'carpet', 'green'),
+        ('Ensuite 3', (1030, 335), 'ptile', None), ('Bed 3 Lobby', (1025, 275), 'carpet', None),
+        ('Principal Ensuite', (1140, 205), 'ptile', None),
+    ],
+    'second': [
+        ('Bedroom 7', (1470, 140), 'carpet', None), ('Landing 2', (1420, 240), 'carpet', None),
+        ('Shower Room', (1490, 230), 'ptile', None), ('Bedroom 6', (1470, 340), 'carpet', None),
+    ],
+}
+PAINTS = {'blue': (0.10, 0.19, 0.36), 'charcoal': (0.16, 0.17, 0.19), 'green': (0.70, 0.78, 0.70),
+          'pink': (0.86, 0.64, 0.54)}
+
+# ================================================================= STAIRS (world metres; see build/lib/interior.py)
+# main dog-leg stair in the stair hall behind the front block: flight A rises north, half landing under the
+# north stair window, flight B rises south to the first-floor landing.
+MAIN_STAIR = dict(x_a=(7.93, 8.88), x_b=(9.26, 10.26), landing=(10.25, 11.52), risers=16,
+                  n_a=7, going=0.257, going_b=0.25, z0=0.0, z1=2.95)
+# double-height void in front of the glazed hall screen (first floor), world metres
+HALL_VOID = (7.94, 5.86, 9.60, 7.45)
+# light shaft + rooflights above the stair (first-floor ceiling opening)
+STAIR_LIGHTWELL = (8.05, 9.20, 10.15, 11.35)
+LOFT_STAIR = dict(x=(3.58, 6.15), y=(5.83, 6.77), risers=14, z0=2.95, z1=5.75)   # rises towards -x

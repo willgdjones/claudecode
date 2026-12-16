@@ -65,7 +65,7 @@ def garden_room(P, mats, coll):
             G.add_box(bm, ax - 0.008, ay, H + 0.28, ax + 0.008, by, H + 1.33, GL)
             G.add_box(bm, ax - 0.03, ay, H + 1.30, ax + 0.03, by, H + 1.35, AL)
     me = G.obj_from_bm(bm, 'GardenRoom', coll, [mats['alu'], mats['glass'], mats['zinc'], mats['white'],
-                                                mats['timber'], mats['slab']])
+                                                mats['timber'], mats['oak']])
     # roof lantern: low hipped glass/zinc lantern over the outer part
     spec = RoofSpec('garden_lantern', bx1 + 0.12, y0 + 0.35, x1 - 0.25, y1 - 0.35, H + 0.30, 22, overhang=0.05,
                     thick=0.06, roof_mat='zinc', ridge_mat='alu')

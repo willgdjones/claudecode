@@ -36,8 +36,9 @@ def pano_camera(name, loc, heading_deg=0.0):
     co.location = loc; co.rotation_euler = (math.radians(90), 0, math.radians(heading_deg))
     return co
 
-def render(cam, path, res=960, aspect=0.66, samples=32, engine='CYCLES'):
+def render(cam, path, res=960, aspect=0.66, samples=32, engine='CYCLES', exposure=None):
     sc = bpy.context.scene; sc.camera = cam
+    if exposure is not None: sc.view_settings.exposure = exposure
     sc.render.engine = engine
     if engine == 'CYCLES':
         sc.cycles.device = 'CPU'; sc.cycles.samples = samples; sc.cycles.use_denoising = True
