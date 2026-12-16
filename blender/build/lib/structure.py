@@ -38,6 +38,8 @@ def find_wall_thickness(plan, floor, walls, axis, line, a, b):
             best = (x0, x1) if best is None else (min(best[0], x0), max(best[1], x1))
     return best
 
+VIRT = {}
+
 def build_walls(plan, floor, walls, openings, z0, z1, mats, coll, ext_rule, zint1=None, split_z=(), zf=None):
     """Extrude wall union, cut openings, assign interior/exterior materials per face.
     ext_rule(x, y, z, nx, ny) -> material key for exterior faces."""
@@ -103,7 +105,8 @@ def build_walls(plan, floor, walls, openings, z0, z1, mats, coll, ext_rule, zint
                 if abs(n.x) > 0.5: continue
                 if inf['a'] - 0.02 <= c.y <= inf['b'] + 0.02 and inf['t0'] - 0.01 <= c.x <= inf['t1'] + 0.01 and inf['zs'] - 0.02 <= c.z <= inf['ze'] + 0.02:
                     p.material_index = mi(ext_rule(c.x, c.y, c.z, 0, 0)); break
-    return ob, info, U, footprint
+    VIRT[floor] = UV.difference(U).buffer(0.06, join_style=2)   # open (wall-less) room divisions
+    return ob, info, UV, footprint
 
 def _is_ext(walls, o, plan, floor, axis, line, a, b):
     mid = (a + b) / 2

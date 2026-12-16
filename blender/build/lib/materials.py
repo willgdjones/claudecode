@@ -57,7 +57,7 @@ def plain(name, rgb, rough=0.5, metal=0.0, noise_bump=0.0, noise_scale=40.0):
 def render_white():
     return plain('Render_White', (0.86, 0.85, 0.82), 0.9, noise_bump=0.25, noise_scale=120)
 
-def paint(name='Paint_Wall', rgb=(0.88, 0.88, 0.86)):
+def paint(name='Paint_Wall', rgb=(0.89, 0.87, 0.82)):
     return plain(name, rgb, 0.7)
 
 def brick():
@@ -133,7 +133,7 @@ def oak_floor(name='Floor_Oak', light=1.0):
     m.diffuse_color = (0.55, 0.32, 0.13, 1)
     return m
 
-def carpet(name='Carpet', rgb=(0.62, 0.58, 0.52)):
+def carpet(name='Carpet', rgb=(0.66, 0.59, 0.48)):
     return plain(name, rgb, 0.98, noise_bump=0.5, noise_scale=400)
 
 def tiles(name='Tile_Porcelain', rgb=(0.82, 0.81, 0.78), size=0.6, grout=(0.6, 0.6, 0.58)):

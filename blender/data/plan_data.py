@@ -155,6 +155,7 @@ FIRST_WALLS = [
     (1167, 156, 1284, 160, 'ext'),# principal bedroom north
     (1278, 154, 1284, 315, 'ext'),# principal bedroom east (balcony)
     (1167, 309, 1284, 315, 'ext'),# principal bedroom south
+    (1165, 190, 1169, 254, 'virt'),# principal bedroom | lobby (open; closes the room polygon only)
     (1196, 309, 1202, 373, 'ext'),# bedroom 3 east
     (1007, 278, 1013, 373, 'ext'),# ensuite 3 west
     (1009, 248, 1013, 278, 'int'),
@@ -169,22 +170,22 @@ FIRST_WALLS = [
 ]
 
 FIRST_OPENINGS = [
-    dict(id='f_bed4_front', at=('v', 749, 93, 142), kind='window', sill=0.75, head=2.15, src='photo'),
+    dict(id='f_bed4_front', at=('v', 749, 93, 142), kind='window', sill=0.55, head=2.28, src='photo'),
     dict(id='f_ens_front', at=('v', 749, 207, 222), kind='window', sill=1.05, head=2.15, src='photo'),
-    dict(id='f_bed2_w1', at=('v', 749, 317, 347), kind='window', sill=0.75, head=2.15),
-    dict(id='f_bed2_w2', at=('v', 749, 381, 411), kind='window', sill=0.75, head=2.15),
-    dict(id='f_end_w1', at=('h', 428, 770, 800), kind='window', sill=0.75, head=2.15),
-    dict(id='f_end_w2', at=('h', 428, 888, 918), kind='window', sill=0.75, head=2.15),
-    dict(id='f_bed5_rear', at=('v', 953, 371, 401), kind='window', sill=0.75, head=2.15),
+    dict(id='f_bed2_w1', at=('v', 749, 317, 347), kind='window', sill=0.55, head=2.28),
+    dict(id='f_bed2_w2', at=('v', 749, 381, 411), kind='window', sill=0.55, head=2.28),
+    dict(id='f_end_w1', at=('h', 428, 770, 800), kind='window', sill=0.55, head=2.28),
+    dict(id='f_end_w2', at=('h', 428, 888, 918), kind='window', sill=0.55, head=2.28),
+    dict(id='f_bed5_rear', at=('v', 953, 371, 401), kind='window', sill=0.55, head=2.28),
     dict(id='f_stair_n', at=('h', 124, 963, 1009), kind='window', sill=0.90, head=2.15),
     dict(id='f_land_s', at=('h', 281, 960, 1006), kind='screen', sill=0.0, head=2.15, transoms=(0.9,), src='pano'),
     dict(id='f_bath_n', at=('h', 94, 1036, 1066), kind='window', sill=1.00, head=2.15),
-    dict(id='f_pb_w1', at=('v', 1281, 200, 217), kind='window', sill=0.75, head=2.15),
-    dict(id='f_pb_balc', at=('v', 1281, 218, 258), kind='french', head=2.15),
-    dict(id='f_pb_w2', at=('v', 1281, 259, 278), kind='window', sill=0.75, head=2.15),
-    dict(id='f_pb_juliet', at=('h', 312, 1219, 1257), kind='french', head=2.15, juliet=True),
-    dict(id='f_bed3_e', at=('v', 1199, 335, 351), kind='window', sill=0.75, head=2.15),
-    dict(id='f_bed3_juliet', at=('h', 370, 1081, 1119), kind='french', head=2.15, juliet=True),
+    dict(id='f_pb_w1', at=('v', 1281, 200, 217), kind='screen', sill=0.0, head=2.28, src='pano25'),
+    dict(id='f_pb_balc', at=('v', 1281, 218, 258), kind='french', head=2.28),
+    dict(id='f_pb_w2', at=('v', 1281, 259, 278), kind='screen', sill=0.0, head=2.28, src='pano25'),
+    dict(id='f_pb_juliet', at=('h', 312, 1219, 1257), kind='french', head=2.28, juliet=True),
+    dict(id='f_bed3_e', at=('v', 1199, 335, 351), kind='window', sill=0.55, head=2.28),
+    dict(id='f_bed3_juliet', at=('h', 370, 1081, 1119), kind='french', head=2.28, juliet=True),
     # internal doors
     dict(id='f_bed4_door', at=('v', 911, 170, 190), kind='door', head=2.05),
     dict(id='f_bath_door', at=('h', 161, 923, 944), kind='door', head=2.05),
@@ -194,7 +195,7 @@ FIRST_OPENINGS = [
     dict(id='f_bed2_door', at=('v', 911, 288, 308), kind='door', head=2.05),
     dict(id='f_bed5_door', at=('h', 315, 920, 941), kind='door', head=2.05),
     dict(id='f_fbath_door', at=('v', 1113, 192, 213), kind='door', head=2.05),
-    dict(id='f_dress2_door', at=('h', 189, 1134, 1155), kind='slider', head=2.05),
+    dict(id='f_dress2_door', at=('h', 189, 1134, 1155), kind='arch', head=2.05, src='pano30'),
     dict(id='f_corr_door', at=('v', 1071, 222, 243), kind='door', head=2.05),
     dict(id='f_lobby_door', at=('h', 250, 1015, 1036), kind='door', head=2.05),
     dict(id='f_bed3_door', at=('v', 1040, 256, 276), kind='door', head=2.05),
@@ -262,10 +263,9 @@ ROOMS = {
         ('Ensuite 2', (790, 218), 'ptile', None), ('Dressing 2', (790, 260), 'carpet', None),
         ('Bedroom 2', (800, 360), 'carpet', None), ('Bedroom 5', (900, 370), 'carpet', 'green'),
         ('Landing', (980, 200), 'carpet', None), ('Family Bathroom', (1065, 150), 'ptile', None),
-        ('Dressing Room', (1140, 140), 'carpet', None), ('Corridor', (1110, 235), 'carpet', None),
+        ('Dressing Room', (1140, 140), 'carpet', 'pink'), ('Corridor', (1110, 235), 'carpet', 'pink'),
         ('Principal Bedroom', (1225, 235), 'carpet', 'pink'), ('Bedroom 3', (1120, 320), 'carpet', 'green'),
         ('Ensuite 3', (1030, 335), 'ptile', None), ('Bed 3 Lobby', (1025, 275), 'carpet', None),
-        ('Principal Ensuite', (1140, 205), 'ptile', None),
     ],
     'second': [
         ('Bedroom 7', (1470, 140), 'carpet', None), ('Landing 2', (1420, 240), 'carpet', None),
@@ -309,7 +309,6 @@ FIXTURES = {
         ('wc', (1028, 97, 1044, 113), 'n', {}), ('basin', (1022, 121, 1037, 180), 'w', dict(double=True, grey=True)),
         ('bath', (1089, 126, 1111, 178), 'e', {}), ('shower', (1027, 187, 1068, 214), 's', {}),
         ('towel_rail', (1090, 182, 1105, 214), 'e', {}),
-        ('wardrobe', (1167, 160, 1278, 176), 'n', {}),
         ('wardrobe', (1115, 97, 1130, 187), 'w', {}), ('wardrobe', (1182, 97, 1196, 156), 'e', {}),
         ('wardrobe', (1130, 97, 1182, 112), 'n', {}),
         ('wardrobe', (752, 242, 767, 278), 'w', {}), ('wardrobe', (822, 242, 837, 278), 'e', {}),

@@ -1,3 +1,4 @@
+import math
 """Interior: room floor finishes, wall paint per room, skirting, downlights, stairs."""
 import bpy, bmesh, math
 from mathutils import Vector, Matrix
@@ -15,14 +16,16 @@ def rooms_for(P, plan, floor, U, fp, default_finish):
             w = plan.pt(floor, px, py)
             if poly.contains(Point(w)):
                 name, fin, paint = nm, f, pnt; break
-        out.append(dict(poly=poly, name=name or f'{floor}_room', finish=fin, paint=paint))
+        out.append(dict(poly=poly, name=name or f'{floor}_room', finish=fin, paint=paint, open=ST.VIRT.get(floor)))
     return out
 
-def door_rects(info):
+def door_rects(info, extend=0.0):
+    """Plan rects of door-type openings; extend widens them along the wall (e.g. by the architrave)."""
     rs = []
     for inf in info:
         if inf['o']['kind'] in ('window', 'recess'): continue
-        a, b, t0, t1 = inf['a'], inf['b'], inf['t0'] - 0.03, inf['t1'] + 0.03
+        ext = extend if inf['o']['kind'] in ('door', 'double', 'cupboard', 'slider', 'arch') else 0.0
+        a, b, t0, t1 = inf['a'] - ext, inf['b'] + ext, inf['t0'] - 0.03, inf['t1'] + 0.03
         rs.append(sbox(a, t0, b, t1) if inf['axis'] == 'x' else sbox(t0, a, t1, b))
     return rs
 
@@ -32,9 +35,15 @@ def floors(name, rooms, info, z, mats, coll, default_finish):
         if k not in keys: keys.append(k)
         return keys.index(k)
     for r in rooms:
-        G.add_prism(bm, r['poly'], z - 0.012, z, mi(r['finish']))
+        G.add_prism(bm, r['poly'], z - 0.012, z + 0.002, mi(r['finish']))
     for d in door_rects(info):      # thresholds under door openings
-        G.add_prism(bm, d, z - 0.012, z, mi(default_finish))
+        G.add_prism(bm, d, z - 0.012, z + 0.002, mi(default_finish))
+    op = rooms[0].get('open') if rooms else None
+    if op is not None and not op.is_empty:   # floor across open (wall-less) divisions
+        gap = op.difference(unary_union([r['poly'] for r in rooms]))
+        if not gap.is_empty:
+            fin = next((r['finish'] for r in rooms if r['poly'].distance(gap) < 0.02), default_finish)
+            G.add_prism(bm, gap, z - 0.012, z + 0.002, mi(fin))
     return G.obj_from_bm(bm, name, coll, [mats[k] for k in keys])
 
 def paint_walls(wall_ob, rooms, mats, P):
@@ -56,21 +65,23 @@ def paint_walls(wall_ob, rooms, mats, P):
 
 def skirting(name, rooms, info, z, mats, coll, h=0.15, t=0.018):
     bm = bmesh.new()
-    doors = unary_union(door_rects(info)) if info else None
+    doors = unary_union(door_rects(info, extend=0.068)) if info else None
     for r in rooms:
         poly = r['poly']
         strip = poly.difference(poly.buffer(-t, join_style=2))
         if doors is not None and not doors.is_empty: strip = strip.difference(doors)
+        if r.get('open') is not None: strip = strip.difference(r['open'])
         if strip.is_empty: continue
         G.add_prism(bm, strip, z, z + h, 0)
         # moulded top: thinner second step
         strip2 = poly.difference(poly.buffer(-t * 0.5, join_style=2))
         if doors is not None and not doors.is_empty: strip2 = strip2.difference(doors)
+        if r.get('open') is not None: strip2 = strip2.difference(r['open'])
         if not strip2.is_empty: G.add_prism(bm, strip2, z + h, z + h + 0.02, 0)
     return G.obj_from_bm(bm, name, coll, [mats['skirting']])
 
-def downlights(name, rooms, z_ceiling, mats, coll, spacing=1.5, skip=()):
-    bm = bmesh.new()
+def downlights(name, rooms, z_ceiling, mats, coll, spacing=1.5, skip=(), watts=12.0):
+    bm = bmesh.new(); pts = []
     for r in rooms:
         if r['name'] in skip or r['poly'].area < 1.5: continue
         inner = r['poly'].buffer(-0.45)
@@ -85,8 +96,20 @@ def downlights(name, rooms, z_ceiling, mats, coll, spacing=1.5, skip=()):
                 if not inner.buffer(0.01).contains(Point(x, y)): continue
                 G.add_cyl(bm, Matrix.Translation((x, y, z_ceiling - 0.004)), 0.05, 0.004, 16, 0)
                 G.add_cyl(bm, Matrix.Translation((x, y, z_ceiling - 0.006)), 0.035, 0.003, 16, 1)
+                pts.append((x, y))
     mat_lit = bpy.data.materials.get('Downlight') or _emissive('Downlight', 6.0)
+    for k, (x, y) in enumerate(pts):
+        add_lamp(f'{name}_L{k}', (x, y, z_ceiling - 0.03), coll, watts, spot=True)
     return G.obj_from_bm(bm, name, coll, [mats['white'], mat_lit])
+
+def add_lamp(name, loc, coll, watts, spot=False, radius=0.03, color=(1.0, 0.82, 0.62)):
+    """Warm (~2900K) photometric lamp; spots point down with a wide 100 degree beam."""
+    ld = bpy.data.lights.new(name, 'SPOT' if spot else 'POINT')
+    ld.energy = watts; ld.color = color; ld.shadow_soft_size = radius
+    if spot: ld.spot_size = math.radians(110); ld.spot_blend = 0.6
+    ob = bpy.data.objects.new(name, ld); ob.location = loc
+    coll.objects.link(ob)
+    return ob
 
 def _emissive(name, strength):
     m = bpy.data.materials.new(name); m.use_nodes = True
@@ -248,6 +271,7 @@ def cornice(name, rooms, z_ceiling, mats, coll, size=0.11, steps=6, skip=()):
             dm = d - size / steps / 2
             depth = size - math.sqrt(max(size * size - (size - dm) ** 2, 0.0))
             strip = poly.difference(poly.buffer(-d, join_style=2))
+            if r.get('open') is not None: strip = strip.difference(r['open'])
             if strip.is_empty: continue
             G.add_prism(bm, strip, z_ceiling - max(depth, 0.006), z_ceiling, 0)
     return G.obj_from_bm(bm, name, coll, [mats['white']])
@@ -273,4 +297,5 @@ def pendant(x, y, z_ceiling, mats, coll, name, drop=0.55, r=0.28):
     G.add_cyl(bm, Matrix.Translation((x, y, z_ceiling - drop + 0.1)), 0.006, drop - 0.12, 6, 0)
     G.add_cyl(bm, Matrix.Translation((x, y, z_ceiling - drop - 0.12)), r, 0.22, 24, 1, r2=r * 0.55)
     mat_shade = bpy.data.materials.get('Lamp_Shade') or _emissive('Lamp_Shade', 1.5)
+    add_lamp(name + '_L', (x, y, z_ceiling - drop - 0.05), coll, 60.0, radius=0.1)
     return G.obj_from_bm(bm, name, coll, [mats['alu'], mat_shade])

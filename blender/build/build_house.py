@@ -74,6 +74,16 @@ ROOFS = [
 RO = {}; RS = {}
 for spec in ROOFS:
     RO[spec.name] = RF.build_roof(spec, M, C_ROOF); RS[spec.name] = spec
+# the principal bedroom is vaulted to the roof (pano 25/30): the wing roofs die into its slopes, so
+# everything of theirs inside the principal roof volume goes.
+for n in ('wing_core', 'wing_north', 'wing_south'):
+    for ob_ in (RO[n], bpy.data.objects.get('RoofTrim_' + n)):
+        if ob_ is None: continue
+        G.boolean_diff(ob_, [RF.solid_mesh(RS['principal'], 3.5, 'clip_pr', bpy.context.scene.collection)])
+# ...and the principal's west eave (soffit, fascia, gutter) would hang inside the wing: trim it back to the wall line
+_px0, _py0, _px1, _py1 = RS['principal'].r
+for ob_ in (RO['principal'], bpy.data.objects.get('RoofTrim_principal')):
+    G.boolean_diff(ob_, [G.cutter_box('clip_pw', _px0 - 0.6, _py0 - 0.6, 4.0, _px0 + 0.001, _py1 + 0.6, 6.3)])
 
 # dormers + rooflights, main block (2nd floor)
 C_DORM = coll('Dormers', C_ROOF)
@@ -177,7 +187,8 @@ ST.build_floor_slab('Slab_first', f_fp.buffer(-0.01).difference(st_main['hole'])
 ST.build_floor_slab('Slab_second', s_fp.buffer(-0.005).difference(st_loft['hole']), L['second']['z'] - 0.012,
                     0.288, M['ceiling'], C_HOUSE)
 z_c1 = L['first']['z'] + L['first']['ceiling']
-ST.build_floor_slab('Ceiling_first', f_fp.buffer(-0.01).difference(s_fp.buffer(0.01)).difference(sbox(*P.STAIR_LIGHTWELL)), z_c1 + 0.05, 0.05, M['ceiling'], C_HOUSE)
+PB_VAULT = sbox(*wrect('first', 1170, 158, 1281, 312))
+ST.build_floor_slab('Ceiling_first', f_fp.buffer(-0.01).difference(s_fp.buffer(0.01)).difference(sbox(*P.STAIR_LIGHTWELL)).difference(PB_VAULT), z_c1 + 0.05, 0.05, M['ceiling'], C_HOUSE)
 ST.build_floor_slab('Slab_garden_room_join', sbox(17.0, 4.24, 20.3, 10.9).difference(g_fp), -0.012, 0.15, M['slab'], C_HOUSE)
 
 ROOMS_BY_FLOOR = {}
@@ -190,8 +201,8 @@ for fl, (U_, fp_, ob_, info_, z_, zc_, dflt) in {
     IN.paint_walls(ob_, rooms, M, P)
     IN.skirting(f'Skirting_{fl}', rooms, info_, z_, M, C_INT)
     if zc_:
-        IN.downlights(f'Downlights_{fl}', rooms, zc_, M, C_INT, skip=('Sitting Room',))
-        IN.cornice(f'Cornice_{fl}', rooms, zc_, M, C_INT, size=0.12 if fl == 'ground' else 0.08)
+        IN.downlights(f'Downlights_{fl}', rooms, zc_, M, C_INT, skip=('Sitting Room', 'Principal Bedroom'))
+        IN.cornice(f'Cornice_{fl}', rooms, zc_, M, C_INT, size=0.12 if fl == 'ground' else 0.08, skip=('Principal Bedroom',))
     ROOMS_BY_FLOOR[fl] = rooms
     print(fl, [(r['name'], round(r['poly'].area, 1), r['finish']) for r in rooms])
 
@@ -209,7 +220,7 @@ bm = bmesh.new()
 for infos, fp_, zfl in ((f_info, f_fp, L['first']['z']), (s_info, s_fp, L['second']['z'])):
     for inf in infos:
         o = inf['o']
-        if o['kind'] != 'window' or o.get('sill', 0) < 0.6: continue
+        if o['kind'] != 'window' or o.get('sill', 0) < 0.5: continue
         a, b = inf['a'] + 0.08, inf['b'] - 0.08
         mid = (a + b) / 2
         if inf['axis'] == 'x':
@@ -239,6 +250,7 @@ G.obj_from_bm(bm, 'Kitchen_extractor', C_INT, [M['white'], M['alu']])
 # fireplace on the sitting-room chimney breast + pendant
 IN.fireplace(((136 + 175) / 2 - P.X0) * P.S, (P.Y0 - 418) * P.S, 0.0, M, C_INT)
 IN.pendant(4.0, 3.2, L['ground']['ceiling'], M, C_INT, 'Pendant_sitting')
+pcx, pcy = P.px_to_world('first', 1226, 235); IN.pendant(pcx, pcy, 8.40, M, C_INT, 'Pendant_principal', drop=1.6, r=0.16)
 
 print('stage1 done', len(bpy.data.objects))
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(args.out, 'coppice_avenue.blend'))
