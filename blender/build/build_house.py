@@ -97,7 +97,8 @@ C_DORM = coll('Dormers', C_ROOF)
 yw = lambda py: P.px_to_world('second', 0, py)[1]
 for i, (side, p0, p1) in enumerate(P.DORMERS):
     s_ = 'xlo' if side == 'front' else 'xhi'
-    RF.build_dormer(f'main_{side}_{i}', RS['main'], s_, yw(p1), yw(p0), 6.80, 0.95, M, C_DORM, RO['main'])
+    RF.build_dormer(f'main_{side}_{i}', RS['main'], s_, yw(p1), yw(p0), 6.62, 1.05, M, C_DORM, RO['main'],
+                    alcove=(L['second']['z'], 1.47))   # pano 19: sill ~0.87 m, alcove to the floor
 for i, (side, x0p, y0p, x1p, y1p) in enumerate(P.ROOFLIGHTS_SECOND):
     s_ = 'xlo' if side == 'front' else 'xhi'
     wx0 = P.px_to_world('second', x0p, 0)[0]; wx1 = P.px_to_world('second', x1p, 0)[0]
@@ -188,7 +189,7 @@ st_loft = IN.loft_stair(P, M, C_INT)
 sec_open = list(P.SECOND_OPENINGS)
 for i, (side, p0, p1) in enumerate(P.DORMERS):
     line = 1400.5 if side == 'front' else 1535
-    sec_open.append(dict(id=f's_dormer_{i}', at=('v', line, p0 + 3, p1 - 3), kind='recess', sill=1.0, head=2.7))
+    sec_open.append(dict(id=f's_dormer_{i}', at=('v', line, p0 + 3, p1 - 3), kind='recess', sill=0.0, head=2.7))
 s_ob, s_info, s_U, s_fp = build_floor('Second_floor', P.SECOND_WALLS, sec_open, L['second']['z'], 8.6, ext_first, C_HOUSE)
 clip = RF.solid_mesh(RF.inner_spec(RS['main']), L['second']['z'] - 0.5, 'clip_second', bpy.context.scene.collection)
 G.boolean_diff(s_ob, [clip], op='INTERSECT')
@@ -202,6 +203,11 @@ ST.build_floor_slab('Slab_first', f_fp.buffer(-0.01).difference(st_main['hole'])
                     L['first']['z'] - L['ground']['ceiling'] - 0.012, M['ceiling'], C_HOUSE)
 ST.build_floor_slab('Slab_second', s_fp.buffer(-0.005).difference(st_loft['hole']), L['second']['z'] - 0.012,
                     0.288, M['ceiling'], C_HOUSE)
+
+# first-floor partition walls stop under the second-floor slab (they poked 100 mm through the carpet, pano 19);
+# exterior walls (outside the inset footprint) keep rising to the eaves
+_bm = bmesh.new(); G.add_prism(_bm, s_fp.buffer(0.05, join_style=2), L['second']['z'] - 0.30, L['second']['z'] + 0.5, 0)
+G.boolean_diff(f_ob, [G.obj_from_bm(_bm, 'cut_first_tops', C_HOUSE, [M['paint']])])
 z_c1 = L['first']['z'] + L['first']['ceiling']
 PB_VAULT = sbox(*wrect('first', 1170, 158, 1281, 312))
 ST.build_floor_slab('Slab_garden_room_join', sbox(17.0, 4.24, 20.3, 10.9).difference(g_fp), -0.012, 0.15, M['slab'], C_HOUSE)

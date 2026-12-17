@@ -230,7 +230,9 @@ def _bx(bm, M, u0, n0, z0, u1, n1, z1, mi):
         bm.faces.new([v[i] for i in f]).material_index = mi
 
 def build_dormer(name, spec, s, a, b, sill, win_h, mats, coll, roof_ob=None, extra_cut=(),
-                 roof_style='hip', cheek='lead', panes=(2, 3), face_extra=0.0, dpitch=24.0):
+                 roof_style='hip', cheek='lead', panes=(2, 3), face_extra=0.0, dpitch=24.0, alcove=None):
+    """alcove=(floor_z, n_knee): the room runs on into the dormer as a full-height plastered alcove with a
+    carpeted floor and a wall under the window (pano 19), instead of a hole in the knee wall."""
     """Dormer on side s of roof spec spanning world u = a..b. Returns (object, cutter-bounds-world)."""
     from .openings import _glazed, J, GL
     M = side_frame(spec, s)
@@ -242,13 +244,22 @@ def build_dormer(name, spec, s, a, b, sill, win_h, mats, coll, roof_ob=None, ext
     nr = (zt + 0.25 - spec.e) / t
     nback = nr + 0.35
     bm = bmesh.new()
-    CH, JN, GLS, WHITE, LEAD = 0, 1, 2, 3, 4
+    CH, GLS, JN, WHITE, LEAD = 0, 1, 2, 3, 4          # glass must be slot 1: _glazed() writes openings.GL (=1)
     fd = 0.10
     # cheeks (lead clad, inner faces get painted by separate thin boxes)
-    _bx(bm, M, a, nf, zb, a + 0.09, nback, zt, CH)
-    _bx(bm, M, b - 0.09, nf, zb, b, nback, zt, CH)
-    _bx(bm, M, a + 0.09, nf + 0.03, zb, a + 0.10, nback, zt - 0.05, WHITE)
-    _bx(bm, M, b - 0.10, nf + 0.03, zb, b - 0.09, nback, zt - 0.05, WHITE)
+    _bx(bm, M, a, nf, zb, a + 0.09, nback - 0.06, zt, CH)
+    _bx(bm, M, b - 0.09, nf, zb, b, nback - 0.06, zt, CH)
+    _bx(bm, M, a, nback - 0.06, zb, a + 0.09, nback, zt, WHITE)      # inner ends are plastered (pano 19)
+    _bx(bm, M, b - 0.09, nback - 0.06, zb, b, nback, zt, WHITE)
+    _bx(bm, M, a + 0.09, nf + 0.03, zb, a + 0.106, nback, zt - 0.05, WHITE)     # lining proud of the roof cut (u=a+0.10)
+    _bx(bm, M, b - 0.106, nf + 0.03, zb, b - 0.09, nback, zt - 0.05, WHITE)
+    if alcove:
+        fz, nk = alcove
+        _bx(bm, M, a + 0.10, nf, fz - 0.02, b - 0.10, nk, fz + 0.005, 5)                 # alcove floor (carpet)
+        _bx(bm, M, a + 0.10, nf, fz, b - 0.10, nf + 0.14, sill - 0.002, WHITE)            # wall under the window
+        _bx(bm, M, a + 0.04, nf, fz, a + 0.106, nk, zb + 0.03, WHITE)                    # alcove side walls
+        _bx(bm, M, b - 0.106, nf, fz, b - 0.04, nk, zb + 0.03, WHITE)
+        _bx(bm, M, a + 0.12, nf + 0.10, sill - 0.03, b - 0.12, nf + 0.20, sill, WHITE)       # internal window board
     # face: posts, apron, head
     wu0, wu1 = a + 0.14, b - 0.14
     _bx(bm, M, a, nf, zb, wu0, nf + fd, zt, CH)
@@ -296,21 +307,31 @@ def build_dormer(name, spec, s, a, b, sill, win_h, mats, coll, roof_ob=None, ext
             u0c, u1c = max(u0, a), min(u1, b)
             _bx(bm, M, u0c, nf - 0.02, zt, u1c, nf + fd, min(z0, z1) - 0.05, LEAD) if min(z0, z1) - 0.05 > zt else None
     elif roof_style == 'hip':
+        # built as a closed solid in its own mesh, then trimmed by the main roof's inner volume so its back
+        # does not poke through the bedroom ceiling (pano 19)
         hh = (W / 2 + ov) * math.tan(math.radians(dpitch))
         ring0 = [(a - ov, nf - ov, zt), (b + ov, nf - ov, zt), (b + ov, nback, zt), (a - ov, nback, zt)]
         ring1 = [((a + b) / 2, nf - ov + W / 2 + ov, zt + hh)] * 2 + [((a + b) / 2, nback, zt + hh)] * 2
-        v0 = [bm.verts.new(M @ Vector(p)) for p in ring0]
-        apex = bm.verts.new(M @ Vector(ring1[0])); back = bm.verts.new(M @ Vector(ring1[2]))
-        bm.faces.new([v0[0], v0[1], apex]).material_index = LEAD
-        bm.faces.new([v0[1], v0[2], back, apex]).material_index = LEAD
-        bm.faces.new([v0[3], v0[0], apex, back]).material_index = LEAD
-        bm.faces.new([v0[0], v0[3], v0[2], v0[1]]).material_index = WHITE
+        bmr = bmesh.new()
+        v0 = [bmr.verts.new(M @ Vector(p)) for p in ring0]
+        apex = bmr.verts.new(M @ Vector(ring1[0])); back = bmr.verts.new(M @ Vector(ring1[2]))
+        bmr.faces.new([v0[0], v0[1], apex]).material_index = 0
+        bmr.faces.new([v0[1], v0[2], back, apex]).material_index = 0
+        bmr.faces.new([v0[3], v0[0], apex, back]).material_index = 0
+        bmr.faces.new([v0[2], v0[3], back]).material_index = 0
+        bmr.faces.new([v0[0], v0[3], v0[2], v0[1]]).material_index = 1
+        bmesh.ops.recalc_face_normals(bmr, faces=bmr.faces)
+        rob = G.obj_from_bm(bmr, 'DormerRoof_' + name, coll, [mats['lead'], mats['white']])
+        import bpy
+        clip = solid_mesh(inner_spec(spec), spec.e - 1.0, 'clipd_' + name, bpy.context.scene.collection)
+        for p_ in clip.data.polygons: p_.material_index = 1          # trimmed faces are plastered soffit
+        G.boolean_diff(rob, [clip])
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    ob = G.obj_from_bm(bm, 'Dormer_' + name, coll, [mats[cheek], mats['joinery'], mats['glass'], mats['white'], mats['lead']])
+    ob = G.obj_from_bm(bm, 'Dormer_' + name, coll, [mats[cheek], mats['glass'], mats['joinery'], mats['white'], mats['lead'], mats['carpet']])
     # cut the roof shell behind the dormer face
     if roof_ob is not None:
         bmc = bmesh.new()
-        _bx(bmc, M, a + 0.10, nf + 0.02, zb + 0.02, b - 0.10, nback - 0.05, zt - 0.03, 3)   # slot 3 = ceiling: cut faces line the opening
+        _bx(bmc, M, a + 0.10, nf + 0.02, (alcove[0] - 0.015) if alcove else (zb + 0.02), b - 0.10, nback - 0.05, zt - 0.03, 3)   # slot 3 = ceiling: cut faces line the opening
         bmesh.ops.recalc_face_normals(bmc, faces=bmc.faces)
         me = bpy_mesh_from(bmc, 'cut_' + name)
         import bpy
