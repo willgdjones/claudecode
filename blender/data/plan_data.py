@@ -273,7 +273,7 @@ ROOMS = {
         ('Shower Room', (1490, 230), 'ptile', None), ('Bedroom 6', (1470, 340), 'carpet', None),
     ],
 }
-PAINTS = {'blue': (0.10, 0.19, 0.36), 'charcoal': (0.16, 0.17, 0.19), 'green': (0.70, 0.78, 0.70),
+PAINTS = {'blue': (0.13, 0.25, 0.46), 'charcoal': (0.16, 0.17, 0.19), 'green': (0.70, 0.78, 0.70),
           'pink': (0.86, 0.64, 0.54)}
 
 # ================================================================= STAIRS (world metres; see build/lib/interior.py)

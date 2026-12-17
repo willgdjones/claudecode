@@ -102,7 +102,7 @@ def downlights(name, rooms, z_ceiling, mats, coll, spacing=1.5, skip=(), watts=1
         add_lamp(f'{name}_L{k}', (x, y, z_ceiling - 0.03), coll, watts, spot=True)
     return G.obj_from_bm(bm, name, coll, [mats['white'], mat_lit])
 
-def add_lamp(name, loc, coll, watts, spot=False, radius=0.03, color=(1.0, 0.82, 0.62)):
+def add_lamp(name, loc, coll, watts, spot=False, radius=0.03, color=(1.0, 0.89, 0.76)):
     """Warm (~2900K) photometric lamp; spots point down with a wide 100 degree beam."""
     ld = bpy.data.lights.new(name, 'SPOT' if spot else 'POINT')
     ld.energy = watts; ld.color = color; ld.shadow_soft_size = radius
