@@ -225,7 +225,8 @@ for fl, (U_, fp_, ob_, info_, z_, zc_, dflt) in {
 # tray ceiling (pano 10) rising from the walls to a flat at COLLAR, with shafts up to the stair/void rooflights
 COLLAR = 6.30
 TRAY = (*P.px_to_world('first', 956, 281), *P.px_to_world('first', 1022, 124))
-ST.build_floor_slab('Ceiling_first', f_fp.buffer(-0.01).difference(s_fp.buffer(0.01)).difference(PB_VAULT).difference(sbox(*TRAY)), z_c1 + 0.05, 0.05, M['ceiling'], C_HOUSE)
+# overlaps the second-floor slab by 15 mm and sits 1 mm lower, so there is no slit (black line, pano 38) or z-fight at the seam
+ST.build_floor_slab('Ceiling_first', f_fp.buffer(-0.01).difference(s_fp.buffer(-0.02)).difference(PB_VAULT).difference(sbox(*TRAY)), z_c1 + 0.05, 0.051, M['ceiling'], C_HOUSE)
 tray = RF.RoofSpec('tray', *TRAY, eave=z_c1, pitch=45, cap=COLLAR)
 for n in ('wing_north', 'wing_south', 'wing_core', 'main'):      # their eaves/soffits must not hang in the tray
     for ob_ in (RO[n], bpy.data.objects.get('RoofTrim_' + n)):

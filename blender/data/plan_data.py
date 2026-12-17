@@ -172,6 +172,7 @@ FIRST_WALLS = [
 
 FIRST_OPENINGS = [
     dict(id='f_bed4_front', at=('v', 749, 93, 142), kind='window', sill=0.55, head=2.28, src='photo'),
+    dict(id='f_bath_east', at=('v', 953, 66, 96), kind='window', sill=0.75, head=2.28, src='pano 38: window over the bath end'),
     dict(id='f_bed4_north', at=('h', 55, 779, 808), kind='window', sill=0.75, head=2.28, src='listing image-15 / pano 39'),
     dict(id='f_ens_front', at=('v', 749, 207, 222), kind='window', sill=1.05, head=2.15, src='photo'),
     dict(id='f_bed2_w1', at=('v', 749, 317, 347), kind='window', sill=0.55, head=2.28),
