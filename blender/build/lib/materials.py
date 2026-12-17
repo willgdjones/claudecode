@@ -118,9 +118,9 @@ def oak_floor(name='Floor_Oak', light=1.0, along='y'):
     nt.links.new(sep.outputs[a_], sw.inputs[0]); nt.links.new(sep.outputs[b_], sw.inputs[1]); nt.links.new(sep.outputs[2], sw.inputs[2])
     t = nt.nodes.new('ShaderNodeTexBrick'); t.offset = 0.37; t.offset_frequency = 1; t.inputs['Scale'].default_value = 1.0
     t.inputs['Brick Width'].default_value = 2.2; t.inputs['Row Height'].default_value = 0.22
-    t.inputs['Mortar Size'].default_value = 0.0012; t.inputs['Bias'].default_value = 0.0
-    t.inputs['Color1'].default_value = (0.44 * light, 0.235 * light, 0.095 * light, 1)
-    t.inputs['Color2'].default_value = (0.52 * light, 0.295 * light, 0.125 * light, 1)
+    t.inputs['Mortar Size'].default_value = 0.0028; t.inputs['Bias'].default_value = 0.0
+    t.inputs['Color1'].default_value = (0.41 * light, 0.215 * light, 0.087 * light, 1)
+    t.inputs['Color2'].default_value = (0.53 * light, 0.30 * light, 0.128 * light, 1)
     t.inputs['Mortar'].default_value = (0.20, 0.11, 0.05, 1)
     nt.links.new(sw.outputs[0], t.inputs['Vector'])
     # grain: noise stretched along the boards

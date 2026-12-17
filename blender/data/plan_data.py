@@ -116,7 +116,8 @@ GROUND_OPENINGS = [
 ]
 
 # garden room: lightweight aluminium glazed box (made by its own builder)
-GARDEN_ROOM = dict(x0=586, y0=142, x1=695, y1=319, height=2.70, roof='flat_lantern',
+GARDEN_ROOM = dict(x0=586, y0=142, x1=695, y1=319, height=2.70, floor=-0.32,   # two steps down (pano 08)
+                   roof='flat_lantern',
                    north_glazing=(590, 684), south_glazing=(590, 684),
                    bifolds=[(157, 229), (236, 307)], open_to_kitchen=(159, 308))
 

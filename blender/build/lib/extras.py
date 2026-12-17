@@ -27,25 +27,28 @@ def garden_room(P, mats, coll):
     H = g['height']
     bm = bmesh.new()
     AL, GL, ZN, WH, DECK, SL = 0, 1, 2, 3, 4, 5
-    # floor slab continuous with house (oak inside)
-    G.add_box(bm, x0 - 0.15, y0, -0.15, x1, y1, 0.0, SL)
+    # sunken floor, level with the terrace: two 160 mm oak steps down from the kitchen/dining (pano 08)
+    zf = g.get('floor', 0.0)
+    G.add_box(bm, x0 + 0.38, y0, zf - 0.15, x1, y1, zf, SL)
+    G.add_box(bm, x0 + 0.05, y0, zf - 0.15, x0 + 0.38, y1, zf / 2, SL)
+    G.add_box(bm, x0 - 0.15, y0, zf - 0.15, x0 + 0.05, y1, 0.0, SL)
     # glazed sides: ylo and yhi faces, panels between posts at x 590..684 px
     xa, xb = X(590), X(684)
     for yy in (y0 + 0.08, y1 - 0.08):
         n = 4
         for i in range(n):
             u0 = xa + (xb - xa) * i / n; u1 = xa + (xb - xa) * (i + 1) / n
-            _glass_panel(bm, u0, yy, u1, yy, 0.0, H - 0.05, AL, GL, horiz=2.15)
+            _glass_panel(bm, u0, yy, u1, yy, zf, H - 0.05, AL, GL, horiz=2.15)
     # garden end (xhi): two sets of tri-fold bifolds either side of centre post
     for (pa, pb) in g['bifolds']:
         ya, yb = Y(pb), Y(pa)
         n = 3
         for i in range(n):
             u0 = ya + (yb - ya) * i / n; u1 = ya + (yb - ya) * (i + 1) / n
-            _glass_panel(bm, x1 - 0.08, u0, x1 - 0.08, u1, 0.0, 2.25, AL, GL)
+            _glass_panel(bm, x1 - 0.08, u0, x1 - 0.08, u1, zf, 2.25, AL, GL)
         _glass_panel(bm, x1 - 0.08, ya, x1 - 0.08, yb, 2.25, H - 0.05, AL, GL)
     # threshold track
-    G.add_box(bm, x1 - 0.14, y0, -0.01, x1 - 0.02, y1, 0.015, AL)
+    G.add_box(bm, x1 - 0.14, y0, zf - 0.01, x1 - 0.02, y1, zf + 0.015, AL)
     # roof deck + deep aluminium fascia band (0.40)
     G.add_box(bm, x0, y0 - 0.05, H - 0.05, x1 + 0.05, y1 + 0.05, H + 0.25, WH)
     G.add_box(bm, x0, y0 - 0.08, H - 0.10, x1 + 0.08, y0 - 0.02, H + 0.32, AL)

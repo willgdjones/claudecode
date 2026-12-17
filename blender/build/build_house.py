@@ -31,6 +31,7 @@ C_HOUSE = coll('House'); C_GARAGE = coll('Garage_Studio'); C_SITE = coll('Site')
 
 # ---------------------------------------------------------------- exterior finish rules
 def ext_ground(x, y, z, nx, ny):
+    if x > 19.6 and 4.3 < y < 10.9: return 'paint'     # inside the garden room: boxed white piers (pano 08)
     if x > 20.4: return 'alu'                          # garden-room corner posts are grey powder-coat (image-17)
     if x > FRONT_BLOCK_X1 + 0.05: return 'brick'
     return 'render'
@@ -49,7 +50,7 @@ def build_floor(name, walls, openings, z0, z1, rule, parent, split_z=(), zf=None
 
 # ---------------------------------------------------------------- house
 L = P.LEVELS
-g_ob, g_info, g_U, g_fp = build_floor('Ground_floor', P.GROUND_WALLS, P.GROUND_OPENINGS, -0.15, L['first']['z'], ext_ground, C_HOUSE, zf=0.0)
+g_ob, g_info, g_U, g_fp = build_floor('Ground_floor', P.GROUND_WALLS, P.GROUND_OPENINGS, -0.47, L['first']['z'], ext_ground, C_HOUSE, zf=0.0)
 f_ob, f_info, f_U, f_fp = build_floor('First_floor', P.FIRST_WALLS, P.FIRST_OPENINGS, L['first']['z'], 5.85, ext_first, C_HOUSE)
 
 # ---------------------------------------------------------------- garage / studio
@@ -151,12 +152,12 @@ G.obj_from_bm(bm, 'Chimney', C_HOUSE, [M['brick'], M['tile']])
 
 # ---------------------------------------------------------------- site: ground, drive, patio, lawn
 from lib import site as SI
-SITE = SI.build_site(M, C_SITE, k_fp, g_fp)
+SITE = SI.build_site(M, C_SITE, k_fp, g_fp, pit=sbox(20.2, 4.05, 28.6, 17.3))   # sunken terrace
 bm = bmesh.new()
 # sandstone terrace (image-17/24): flush with the garden room's field-side face, out ~5.5 m beyond it and
 # across to the bed at the foot of the boundary wall; a planted strip along its lawn edge
 PATIO = sbox(20.25, 4.05, 28.6, 17.3).difference(sbox(20.2, 4.24, 24.36, 10.9))
-G.add_prism(bm, PATIO, -0.02, 0.0, 0)
+G.add_prism(bm, PATIO, -0.36, P.GARDEN_ROOM['floor'] + 0.005, 0)
 G.obj_from_bm(bm, 'Patio', C_SITE, [M['patio']])
 SI.patio_beds(M, C_SITE, [sbox(28.65, 2.6, 29.9, 14.8), sbox(20.25, 2.6, 28.6, 4.0)])
 
@@ -248,6 +249,9 @@ _mi = RF.inner_spec(RS['main']); zc2 = _mi.cap
 _d2 = (zc2 - _mi.e) / _mi.t; _mr = RS['main'].r
 flat2 = sbox(_mr[0] + _d2, _mr[1] + _d2, _mr[2] - _d2, _mr[3] - _d2)
 IN.downlights('Downlights_second', [dict(r, poly=r['poly'].intersection(flat2)) for r in ROOMS_BY_FLOOR['second']], zc2, M, C_INT, spacing=1.6)
+_g = P.GARDEN_ROOM; _gx = lambda px: (px - P.X0) * P.S; _gy = lambda py: (P.Y0 - py) * P.S
+IN.downlights('Downlights_garden_room', [dict(name='Garden Room', poly=sbox(_gx(_g['x0']) + 0.5, _gy(_g['y1']), _gx(_g['x1']), _gy(_g['y0'])))],
+              _g['height'] - 0.05, M, C_INT, spacing=1.6)   # pano 08: flat ceiling with downlights
 
 # built-in fixtures (sanitaryware, kitchen, utility, wardrobes)
 from lib import fixtures as FX

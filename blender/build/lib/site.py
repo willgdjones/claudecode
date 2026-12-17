@@ -104,10 +104,13 @@ def ellipse(cx, cy, rx, ry, rot=0.0):
     return affinity.translate(affinity.rotate(e, rot, origin=(0, 0)), cx, cy)
 
 
-def build_site(M, coll, garage_fp, house_fp, seed=7):
+def build_site(M, coll, garage_fp, house_fp, seed=7, pit=None):
     rng = random.Random(seed)
     # ------------------------------------------------------------------ ground: lawn, field, lane
-    bm = bmesh.new(); G.add_box(bm, -400, -7.5, -0.25, 400, 400, -0.02, 0)
+    lawn = sbox(-400, -7.5, 400, 400)
+    if pit is not None: lawn = lawn.difference(pit)
+    bm = bmesh.new(); G.add_prism(bm, lawn, -0.60, -0.02, 0)
+    if pit is not None: G.add_prism(bm, pit, -0.60, -0.40, 0)
     G.obj_from_bm(bm, 'Ground_lawn', coll, [M['grass']])
     bm = bmesh.new(); G.add_box(bm, -400, -400, -0.30, 400, -7.5, -0.03, 0)
     G.obj_from_bm(bm, 'Field', coll, [M['field']])
