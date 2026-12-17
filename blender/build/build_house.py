@@ -106,6 +106,18 @@ for i, (p0, p1) in enumerate(P.STUDIO_DORMERS):
     RF.build_dormer(f'studio_{i}', RS['garage'], 'ylo', xw(p0), xw(p1), P.GARAGE['studio_floor'] + 0.62, 0.95, M, C_DORM, RO['garage'])
 RF.build_rooflight('studio', RS['garage'], 'ylo', -4.35, -3.75, 1.0, 1.9, M, C_DORM, RO['garage'])
 
+# solar PV (image-23 aerial): a run along the rear edge of the main roof's flat crown, and an array on the
+# principal bedroom roof's field-side slope
+from lib import site as SI
+C_PV = coll('Solar', C_ROOF)
+bm = bmesh.new()
+for j in range(8):
+    y0_ = 3.0 + j * 1.07
+    G.add_box(bm, 4.15, y0_, 8.47, 5.35, y0_ + 1.05, 8.505, 1)
+    G.add_box(bm, 4.17, y0_ + 0.02, 8.505, 5.33, y0_ + 1.03, 8.51, 0)
+G.obj_from_bm(bm, 'Solar_main_crown', C_PV, [M['solar'], M['alu']])
+SI.build_panels('principal', RS['principal'], 'ylo', 16.1, 18.9, 0.55, 2.45, M, C_PV)
+
 # oculus in the road-end gable of the garage
 from mathutils import Matrix as Mx
 from shapely.geometry import Point
@@ -135,13 +147,8 @@ for i, px in enumerate((cx0 + 0.35, cx1 - 0.35)):                     # clay pot
 G.obj_from_bm(bm, 'Chimney', C_HOUSE, [M['brick'], M['tile']])
 
 # ---------------------------------------------------------------- site: ground, drive, patio, lawn
-C_SITEG = C_SITE
-bm = bmesh.new(); G.add_box(bm, -40, -25, -0.25, 60, 40, -0.02, 0)
-G.obj_from_bm(bm, 'Ground_lawn', C_SITE, [M['grass']])
-bm = bmesh.new()
-drive = Polygon([(-16, -6), (-1.0, -6), (-1.0, 8.37), (-2.19, 8.37), (-16, 8.37)])
-G.add_prism(bm, drive, -0.02, 0.0, 0)
-G.obj_from_bm(bm, 'Driveway', C_SITE, [M['paving']])
+from lib import site as SI
+SITE = SI.build_site(M, C_SITE, k_fp, g_fp)
 bm = bmesh.new()
 G.add_prism(bm, sbox(24.4, 0.5, 31.0, 12.0).difference(sbox(20.25, 4.24, 24.36, 10.9)), -0.02, 0.0, 0)
 G.obj_from_bm(bm, 'Patio', C_SITE, [M['patio']])
@@ -229,6 +236,12 @@ bm.to_mesh(lv.data); bm.free()
 _d = COLLAR - z_c1
 IN.downlights('Downlights_landing', [dict(name='Landing', poly=sbox(TRAY[0] + _d, TRAY[1] + _d, TRAY[2] - _d, TRAY[3] - _d).buffer(-0.3))], COLLAR, M, C_INT, spacing=1.6)
 
+# second floor: downlights in the flat (collar) of the main roof's inner surface
+_mi = RF.inner_spec(RS['main']); zc2 = _mi.cap
+_d2 = (zc2 - _mi.e) / _mi.t; _mr = RS['main'].r
+flat2 = sbox(_mr[0] + _d2, _mr[1] + _d2, _mr[2] - _d2, _mr[3] - _d2)
+IN.downlights('Downlights_second', [dict(r, poly=r['poly'].intersection(flat2)) for r in ROOMS_BY_FLOOR['second']], zc2, M, C_INT, spacing=1.6)
+
 # built-in fixtures (sanitaryware, kitchen, utility, wardrobes)
 from lib import fixtures as FX
 for fl, items in P.FIXTURES.items():
@@ -285,7 +298,7 @@ VIEWS = {
     'aerial':  ((-14, -10, 22), (6, 8, 2), 24),
     'aerial_rear': ((32, 26, 22), (10, 7, 2), 24),
     'front':   ((-16, 6, 1.7), (4, 7, 3), 24),
-    'photo00': ((-33, -1.0, 1.6), (0, 9.0, 3.8), 26),
+    'photo00': ((-26.5, -1.2, 1.65), (-4, 7.8, 3.2), 15),
     'garage_gable': ((-22, 6, 3.5), (-13, 11.5, 3.8), 35),
     'cut_ground': ((6, -12, 24), (9, 7, 0), 30, 2.5),
     'cut_first': ((6, -12, 27), (9, 7, 3), 30, 5.3),

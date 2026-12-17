@@ -31,9 +31,10 @@ def _bump(nt, bsdf, height_socket, strength=0.2, dist=0.01):
     b.inputs['Distance'].default_value = dist
     nt.links.new(height_socket, b.inputs['Height']); nt.links.new(b.outputs[0], bsdf.inputs['Normal'])
 
-def _grey_vary(nt, color_socket, scale, amount):
+def _grey_vary(nt, color_socket, scale, amount, vector=None):
     """Multiply a colour by a smooth grey noise in [1-amount, 1+amount/2] (no hue shift)."""
     n = nt.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = scale
+    if vector is not None: nt.links.new(vector, n.inputs['Vector'])
     n.inputs['Detail'].default_value = 4.0
     mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs['From Min'].default_value = 0.3; mr.inputs['From Max'].default_value = 0.7
     mr.inputs['To Min'].default_value = 1.0 - amount; mr.inputs['To Max'].default_value = 1.0 + amount / 2
@@ -42,13 +43,19 @@ def _grey_vary(nt, color_socket, scale, amount):
     nt.links.new(color_socket, mix.inputs[0]); nt.links.new(mr.outputs[0], mix.inputs['Scale'])
     return mix.outputs[0]
 
-def plain(name, rgb, rough=0.5, metal=0.0, noise_bump=0.0, noise_scale=40.0):
+def plain(name, rgb, rough=0.5, metal=0.0, noise_bump=0.0, noise_scale=40.0, metric=False, vary=0.0):
+    """metric: noise in object-space metres (for large objects) instead of normalised generated coords."""
     m, nt = _new(name)
     if nt is None: return m
     b = _bsdf(nt); b.inputs['Base Color'].default_value = (*rgb, 1)
     b.inputs['Roughness'].default_value = rough; b.inputs['Metallic'].default_value = metal
+    oc = nt.nodes.new('ShaderNodeTexCoord').outputs['Object'] if metric else None
+    if vary:
+        c = nt.nodes.new('ShaderNodeRGB'); c.outputs[0].default_value = (*rgb, 1)
+        nt.links.new(_grey_vary(nt, c.outputs[0], 0.35, vary, oc), b.inputs['Base Color'])
     if noise_bump:
         n = nt.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = noise_scale
+        if oc is not None: nt.links.new(oc, n.inputs['Vector'])
         n.inputs['Detail'].default_value = 8
         _bump(nt, b, n.outputs['Fac'], noise_bump, 0.002)
     m.diffuse_color = (*rgb, 1)
@@ -68,10 +75,10 @@ def brick():
     t.offset = 0.5; t.squash = 1.0
     t.inputs['Scale'].default_value = 1.0
     t.inputs['Brick Width'].default_value = 0.225; t.inputs['Row Height'].default_value = 0.075
-    t.inputs['Mortar Size'].default_value = 0.010; t.inputs['Bias'].default_value = 0.0
-    t.inputs['Color1'].default_value = (0.62, 0.40, 0.28, 1)
-    t.inputs['Color2'].default_value = (0.72, 0.55, 0.40, 1)
-    t.inputs['Mortar'].default_value = (0.74, 0.70, 0.62, 1)
+    t.inputs['Mortar Size'].default_value = 0.008; t.inputs['Bias'].default_value = 0.0
+    t.inputs['Color1'].default_value = (0.42, 0.19, 0.10, 1)
+    t.inputs['Color2'].default_value = (0.55, 0.31, 0.18, 1)
+    t.inputs['Mortar'].default_value = (0.52, 0.48, 0.42, 1)
     nt.links.new(_worlduv(nt), t.inputs['Vector'])
     nt.links.new(_grey_vary(nt, t.outputs['Color'], 6.0, 0.25), b.inputs['Base Color'])
     b.inputs['Roughness'].default_value = 0.92
@@ -88,7 +95,7 @@ def roof_tile():
     t = nt.nodes.new('ShaderNodeTexBrick'); t.offset = 0.5; t.inputs['Scale'].default_value = 1.0
     t.inputs['Brick Width'].default_value = 0.165; t.inputs['Row Height'].default_value = 0.075
     t.inputs['Mortar Size'].default_value = 0.004
-    t.inputs['Color1'].default_value = (0.42, 0.20, 0.12, 1); t.inputs['Color2'].default_value = (0.55, 0.30, 0.18, 1)
+    t.inputs['Color1'].default_value = (0.33, 0.19, 0.12, 1); t.inputs['Color2'].default_value = (0.44, 0.27, 0.17, 1)   # weathered brown plain tile (image-00)
     t.inputs['Mortar'].default_value = (0.10, 0.06, 0.04, 1)
     nt.links.new(_worlduv(nt, 1.0, 1.0), t.inputs['Vector'])
     nt.links.new(_grey_vary(nt, t.outputs['Color'], 1.5, 0.35), b.inputs['Base Color'])
@@ -206,10 +213,10 @@ def paving():
     t = nt.nodes.new('ShaderNodeTexBrick'); t.offset = 0.5; t.inputs['Scale'].default_value = 1.0
     t.inputs['Brick Width'].default_value = 0.2; t.inputs['Row Height'].default_value = 0.1
     t.inputs['Mortar Size'].default_value = 0.004
-    t.inputs['Color1'].default_value = (0.42, 0.24, 0.17, 1); t.inputs['Color2'].default_value = (0.52, 0.32, 0.22, 1)
-    t.inputs['Mortar'].default_value = (0.55, 0.5, 0.42, 1)
+    t.inputs['Color1'].default_value = (0.24, 0.165, 0.10, 1); t.inputs['Color2'].default_value = (0.37, 0.285, 0.18, 1)
+    t.inputs['Mortar'].default_value = (0.36, 0.32, 0.25, 1)
     nt.links.new(tc.outputs['Object'], t.inputs['Vector'])
-    nt.links.new(t.outputs['Color'], b.inputs['Base Color'])
+    nt.links.new(_grey_vary(nt, t.outputs['Color'], 0.6, 0.35), b.inputs['Base Color'])
     b.inputs['Roughness'].default_value = 0.9
     m.diffuse_color = (0.48, 0.29, 0.2, 1)
     return m
@@ -221,12 +228,22 @@ def grass():
     m, nt = _new('Grass')
     if nt is None: return m
     b = _bsdf(nt)
-    n = nt.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = 80
+    oc = nt.nodes.new('ShaderNodeTexCoord').outputs['Object']
+    n = nt.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = 0.6; n.inputs['Detail'].default_value = 6
+    nt.links.new(oc, n.inputs['Vector'])
+    fb = nt.nodes.new('ShaderNodeTexNoise'); fb.inputs['Scale'].default_value = 90; nt.links.new(oc, fb.inputs['Vector'])
+    _bump(nt, b, fb.outputs['Fac'], 0.5, 0.01)
     cr = nt.nodes.new('ShaderNodeValToRGB')
-    cr.color_ramp.elements[0].color = (0.10, 0.22, 0.04, 1); cr.color_ramp.elements[1].color = (0.25, 0.42, 0.08, 1)
+    cr.color_ramp.elements[0].color = (0.055, 0.11, 0.025, 1); cr.color_ramp.elements[1].color = (0.15, 0.23, 0.055, 1)
     nt.links.new(n.outputs['Fac'], cr.inputs[0]); nt.links.new(cr.outputs[0], b.inputs['Base Color'])
     b.inputs['Roughness'].default_value = 0.95
     m.diffuse_color = (0.18, 0.33, 0.06, 1)
+    return m
+
+def _tile_grey():
+    m = roof_tile().copy(); m.name = 'Roof_Tile_Grey'
+    t = [n for n in m.node_tree.nodes if n.type == 'TEX_BRICK'][0]
+    t.inputs['Color1'].default_value = (0.20, 0.19, 0.18, 1); t.inputs['Color2'].default_value = (0.27, 0.26, 0.24, 1)
     return m
 
 def all_core():
@@ -237,4 +254,68 @@ def all_core():
                 paving=paving(), patio=patio(), grass=grass(),
                 slab=plain('Concrete', (0.5, 0.5, 0.48), 0.9),
                 skirting=plain('Paint_Skirting', (0.9, 0.9, 0.88), 0.35),
-                chrome=plain('Chrome', (0.85, 0.86, 0.88), 0.08, metal=1.0))
+                chrome=plain('Chrome', (0.85, 0.86, 0.88), 0.08, metal=1.0),
+                bark=bark(), mulch=mulch(), tarmac=tarmac(), solar=solar(),
+                tile_grey=_tile_grey(),
+                field=plain('Field_Tilled', (0.24, 0.21, 0.17), 0.95, noise_bump=0.8, noise_scale=3, metric=True, vary=0.35),
+                leaf_dark=foliage('Leaf_Dark', (0.035, 0.07, 0.025)), leaf_mid=foliage('Leaf_Mid', (0.07, 0.13, 0.035)),
+                leaf_light=foliage('Leaf_Light', (0.14, 0.22, 0.05)), leaf_gold=foliage('Leaf_Gold', (0.30, 0.27, 0.07)),
+                leaf_grey=foliage('Leaf_Grey', (0.12, 0.14, 0.10)), leaf_purple=foliage('Leaf_Purple', (0.12, 0.05, 0.05)),
+                leaf_bloom=foliage('Leaf_Bloom', (0.36, 0.36, 0.24), clump=30))
+
+def foliage(name, rgb, clump=14.0):
+    """Leaf mass: clumpy colour/bump noise, slightly translucent."""
+    m, nt = _new(name)
+    if nt is None: return m
+    b = _bsdf(nt)
+    tc = nt.nodes.new('ShaderNodeTexCoord'); oc = tc.outputs['Object']      # metres
+    c = nt.nodes.new('ShaderNodeRGB'); c.outputs[0].default_value = (*rgb, 1)
+    # leaf-scale speckle (dark gaps between leaves) on top of clump-scale variation
+    v = nt.nodes.new('ShaderNodeTexVoronoi'); v.inputs['Scale'].default_value = 22
+    nt.links.new(oc, v.inputs['Vector'])
+    sp = nt.nodes.new('ShaderNodeMapRange'); sp.inputs['From Min'].default_value = 0.0; sp.inputs['From Max'].default_value = 0.5
+    sp.inputs['To Min'].default_value = 0.45; sp.inputs['To Max'].default_value = 1.15
+    nt.links.new(v.outputs['Distance'], sp.inputs['Value'])
+    cv = _grey_vary(nt, c.outputs[0], 1.2, 0.5, oc)
+    mul = nt.nodes.new('ShaderNodeVectorMath'); mul.operation = 'SCALE'
+    nt.links.new(cv, mul.inputs[0]); nt.links.new(sp.outputs[0], mul.inputs['Scale'])
+    nt.links.new(mul.outputs[0], b.inputs['Base Color'])
+    b.inputs['Roughness'].default_value = 0.75
+    n = nt.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = 4; n.inputs['Detail'].default_value = 8
+    nt.links.new(oc, n.inputs['Vector'])
+    add = nt.nodes.new('ShaderNodeMath'); add.operation = 'ADD'
+    nt.links.new(v.outputs['Distance'], add.inputs[0]); nt.links.new(n.outputs['Fac'], add.inputs[1])
+    _bump(nt, b, add.outputs[0], 1.0, 0.04)
+    # translucency: mix in a translucent BSDF
+    out = nt.nodes['Material Output']
+    tr = nt.nodes.new('ShaderNodeBsdfTranslucent'); tr.inputs['Color'].default_value = (rgb[0] * 0.8, rgb[1] * 1.1, rgb[2] * 0.5, 1)
+    mx = nt.nodes.new('ShaderNodeMixShader'); mx.inputs['Fac'].default_value = 0.18
+    nt.links.new(b.outputs[0], mx.inputs[1]); nt.links.new(tr.outputs[0], mx.inputs[2])
+    nt.links.new(mx.outputs[0], out.inputs['Surface'])
+    m.diffuse_color = (*rgb, 1)
+    return m
+
+def bark():
+    return plain('Bark', (0.16, 0.13, 0.10), 0.9, noise_bump=0.6, noise_scale=30)
+
+def mulch():
+    return plain('Bark_Mulch', (0.11, 0.07, 0.045), 0.95, noise_bump=0.7, noise_scale=12, metric=True, vary=0.4)
+
+def tarmac():
+    return plain('Tarmac', (0.12, 0.12, 0.12), 0.85, noise_bump=0.3, noise_scale=30, metric=True, vary=0.3)
+
+def solar():
+    """Black mono PV: cells grid, glossy glass."""
+    m, nt = _new('Solar_PV')
+    if nt is None: return m
+    b = _bsdf(nt)
+    t = nt.nodes.new('ShaderNodeTexBrick'); t.offset = 0.0; t.inputs['Scale'].default_value = 1.0
+    t.inputs['Brick Width'].default_value = 0.156; t.inputs['Row Height'].default_value = 0.156
+    t.inputs['Mortar Size'].default_value = 0.004
+    t.inputs['Color1'].default_value = (0.012, 0.014, 0.02, 1); t.inputs['Color2'].default_value = (0.015, 0.017, 0.024, 1)
+    t.inputs['Mortar'].default_value = (0.08, 0.08, 0.09, 1)
+    nt.links.new(_worlduv(nt, 1.0, 1.0), t.inputs['Vector'])
+    nt.links.new(t.outputs['Color'], b.inputs['Base Color'])
+    b.inputs['Roughness'].default_value = 0.08
+    m.diffuse_color = (0.02, 0.02, 0.03, 1)
+    return m

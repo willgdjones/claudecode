@@ -1,0 +1,219 @@
+"""Site: drive and court, planting beds, hedges, trees, lane, field, gate piers (layout from listing image-23 aerial
+and image-00 front photo). Plants are clusters of jittered icospheres with clumpy foliage materials."""
+import math, random
+import bmesh
+from mathutils import Matrix, Vector, noise
+from shapely.geometry import Polygon, Point, LineString, box as sbox
+from shapely.ops import unary_union
+from shapely import affinity
+from . import geom as G
+
+LEAVES = ['leaf_dark', 'leaf_mid', 'leaf_light', 'leaf_gold', 'leaf_grey', 'leaf_purple', 'leaf_bloom']
+LI = {k: i for i, k in enumerate(LEAVES)}
+
+
+def blob(bm, c, r, mi, rng, sub=2, jitter=0.22):
+    """Icosphere ellipsoid pushed in/out by smooth 3D noise (organic lumps, not facets)."""
+    m = Matrix.Translation(c) @ Matrix.Diagonal((r[0], r[1], r[2], 1.0))
+    res = bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=1.0, matrix=m)
+    c = Vector(c); off = Vector((rng.uniform(0, 100), rng.uniform(0, 100), rng.uniform(0, 100)))
+    rm = max(r)
+    for v in res['verts']:
+        d = v.co - c
+        q = Vector((d.x / r[0], d.y / r[1], d.z / r[2]))
+        k = 1.0 + jitter * 1.6 * noise.noise(q * 1.8 + off) + jitter * 0.6 * noise.noise(q * 4.5 + off)
+        v.co = c + d * k
+    for f in {f for v in res['verts'] for f in v.link_faces}:
+        f.material_index = mi; f.smooth = True
+
+
+def shrub(bm, x, y, r, h, mi, rng, z0=0.0):
+    """Loose mound: a core plus many small jittered blobs on its surface for a leafy silhouette."""
+    blob(bm, (x, y, z0 + h * 0.42), (r * 0.8, r * 0.8, h * 0.45), mi, rng, sub=2, jitter=0.25)
+    for _ in range(rng.randint(7, 12)):
+        a = rng.uniform(0, 2 * math.pi); e = rng.uniform(0.1, 1.2)
+        px, py = x + r * 0.75 * math.cos(a) * math.cos(e), y + r * 0.75 * math.sin(a) * math.cos(e)
+        pz = z0 + h * 0.42 + h * 0.42 * math.sin(e)
+        rr = r * rng.uniform(0.25, 0.42)
+        blob(bm, (px, py, pz), (rr, rr, rr * rng.uniform(0.8, 1.3)), mi, rng, sub=1, jitter=0.35)
+
+
+def grass_tuft(bm, x, y, r, h, mi, rng, z0=0.0):
+    """Ornamental grass: a few tall narrow blobs."""
+    for _ in range(rng.randint(4, 7)):
+        a = rng.uniform(0, 2 * math.pi); d = rng.uniform(0, r * 0.4)
+        blob(bm, (x + d * math.cos(a), y + d * math.sin(a), z0 + h * 0.5), (r * 0.25, r * 0.25, h * 0.55), mi, rng, sub=1, jitter=0.3)
+
+
+def hedge(bm, pts, width, height, mi, rng, step=0.7):
+    """Clipped-but-informal hedge: overlapping body blobs plus small surface clumps."""
+    line = LineString(pts); L = line.length
+    n = max(2, int(L / step))
+    for i in range(n + 1):
+        p = line.interpolate(L * i / n)
+        h = height * rng.uniform(0.88, 1.06)
+        blob(bm, (p.x, p.y, h * 0.5), (width * 0.5, width * 0.5, h * 0.52), mi, rng, sub=3, jitter=0.12)
+        for _ in range(3):
+            a = rng.uniform(0, 2 * math.pi); zz = rng.uniform(0.25, 1.0) * h
+            rr = width * rng.uniform(0.15, 0.25)
+            blob(bm, (p.x + width * 0.45 * math.cos(a), p.y + width * 0.45 * math.sin(a), zz), (rr, rr, rr), mi, rng, sub=1, jitter=0.3)
+
+
+def tree(bm_t, bm_l, x, y, h, cr, mi, rng, conifer=False, trunk_mi=0):
+    th = h * (0.35 if not conifer else 0.2)
+    G.add_cyl(bm_t, Matrix.Translation((x, y, 0)), max(0.12, cr * 0.07), th + cr * 0.6, 10, trunk_mi, r2=max(0.07, cr * 0.04))
+    if conifer:
+        for k in range(7):
+            t = k / 6.0
+            z = th + (h - th) * t
+            rr = cr * (1.0 - 0.85 * t)
+            blob(bm_l, (x + rng.uniform(-0.2, 0.2), y + rng.uniform(-0.2, 0.2), z), (rr, rr, (h - th) / 5), mi, rng)
+        return
+    zc = th + (h - th) * 0.5
+    for _ in range(rng.randint(26, 40)):            # clumps over an ellipsoidal crown
+        a = rng.uniform(0, 2 * math.pi); e = rng.uniform(-0.9, 1.3); f = rng.uniform(0.55, 1.0)
+        px = x + cr * f * math.cos(a) * math.cos(e); py = y + cr * f * math.sin(a) * math.cos(e)
+        pz = zc + (h - th) * 0.5 * f * math.sin(e)
+        rr = cr * rng.uniform(0.2, 0.34)
+        blob(bm_l, (px, py, pz), (rr, rr, rr * 0.85), mi, rng, sub=3, jitter=0.25)
+    for _ in range(4):                               # a few limbs into the crown
+        a = rng.uniform(0, 2 * math.pi)
+        G.add_cyl(bm_t, Matrix.Translation((x, y, th * 0.8)) @ Matrix.Rotation(rng.uniform(0.5, 0.9), 4, Vector((math.cos(a), math.sin(a), 0)).cross(Vector((0, 0, 1)))),
+                  max(0.06, cr * 0.03), cr * 0.9, 6, trunk_mi, r2=0.03)
+
+
+def scatter(poly, spacing, rng):
+    """Jittered grid points inside poly."""
+    x0, y0, x1, y1 = poly.bounds
+    pts = []
+    y = y0
+    while y < y1:
+        x = x0
+        while x < x1:
+            p = (x + rng.uniform(-0.35, 0.35) * spacing, y + rng.uniform(-0.35, 0.35) * spacing)
+            if poly.contains(Point(p)): pts.append(p)
+            x += spacing
+        y += spacing * 0.87
+    return pts
+
+
+def ellipse(cx, cy, rx, ry, rot=0.0):
+    e = affinity.scale(Point(0, 0).buffer(1.0, 48), rx, ry, origin=(0, 0))
+    return affinity.translate(affinity.rotate(e, rot, origin=(0, 0)), cx, cy)
+
+
+def build_site(M, coll, garage_fp, house_fp, seed=7):
+    rng = random.Random(seed)
+    # ------------------------------------------------------------------ ground: lawn, field, lane
+    bm = bmesh.new(); G.add_box(bm, -400, -7.5, -0.25, 400, 400, -0.02, 0)
+    G.obj_from_bm(bm, 'Ground_lawn', coll, [M['grass']])
+    bm = bmesh.new(); G.add_box(bm, -400, -400, -0.30, 400, -7.5, -0.03, 0)
+    G.obj_from_bm(bm, 'Field', coll, [M['field']])
+    bm = bmesh.new(); G.add_box(bm, -41.5, -40, -0.03, -37.0, 45, -0.005, 0)
+    G.obj_from_bm(bm, 'Lane', coll, [M['tarmac']])
+
+    # ------------------------------------------------------------------ drive: forecourt + sweep round the island
+    island = ellipse(-16.0, 4.4, 6.6, 2.9, -12)
+    court = Polygon([(-23.0, -4.4), (0.3, -4.4), (0.3, 0.0), (0.0, 0.0), (0.0, 14.3), (-2.19, 14.3), (-2.19, 8.37),
+                     (-23.0, 8.37)])
+    sweep = LineString([(-14, -1.0), (-22, -0.6), (-27.0, 1.2), (-31.0, 4.0), (-37.2, 4.8)]).buffer(3.6, 24)
+    drive = unary_union([court, sweep]).difference(island.buffer(0.15)).difference(garage_fp).difference(house_fp)
+    drive = drive.intersection(sbox(-37.2, -5.0, 1.5, 16))
+    bm = bmesh.new(); G.add_prism(bm, drive, -0.03, 0.0, 0)
+    G.obj_from_bm(bm, 'Driveway', coll, [M['paving']])
+    # brick-on-edge edging round the drive
+    edge = drive.buffer(0.10, join_style=2).difference(drive).difference(garage_fp.buffer(0.05)).difference(house_fp.buffer(0.05))
+    bm = bmesh.new(); G.add_prism(bm, edge, -0.03, 0.01, 0)
+    G.obj_from_bm(bm, 'Drive_edging', coll, [M['brick']])
+
+    # ------------------------------------------------------------------ beds (mulch) + planting
+    beds = [island,
+            sbox(-1.1, 0.2, 0.0, 5.3),            # under the front windows, south of the porch
+            sbox(-1.1, 9.6, 0.0, 14.2),           # front, north of the porch
+            Polygon([(-37.0, -5.0), (-29.0, -5.0), (-33.5, -1.2)]),
+            Polygon([(-12, -4.9), (1.5, -4.9), (1.5, -4.4), (-12, -4.4)]).buffer(0.01),
+            Polygon([(-37.0, 8.6), (-30.0, 8.6), (-24.5, 10.4), (-37.0, 10.4)]),
+            ellipse(-35.0, 11.0, 2.6, 4.5, 0)]
+    bm = bmesh.new()
+    for b in beds: G.add_prism(bm, b, -0.03, 0.03, 0)
+    G.obj_from_bm(bm, 'Beds', coll, [M['mulch']])
+
+    bm = bmesh.new()
+    pal_island = ['leaf_mid', 'leaf_light', 'leaf_gold', 'leaf_grey', 'leaf_purple', 'leaf_dark', 'leaf_bloom', 'leaf_light']
+    for (x, y) in scatter(island.buffer(-0.3), 0.85, rng):
+        k = rng.choice(pal_island)
+        if k == 'leaf_gold' and rng.random() < 0.7:
+            grass_tuft(bm, x, y, rng.uniform(0.45, 0.75), rng.uniform(0.7, 1.2), LI[k], rng)
+        else:
+            r = rng.uniform(0.45, 0.85)
+            shrub(bm, x, y, r, r * rng.uniform(1.0, 1.9), LI[k], rng)
+    # a small tree in the island (multi-stem)
+    for b in beds[1:3]:
+        for (x, y) in scatter(b.buffer(-0.25), 0.8, rng):
+            r = rng.uniform(0.3, 0.5)
+            shrub(bm, x, y, r, r * rng.uniform(1.2, 1.9), LI[rng.choice(['leaf_mid', 'leaf_dark', 'leaf_light', 'leaf_bloom'])], rng)
+    for b in beds[3:]:
+        for (x, y) in scatter(b.buffer(-0.3), 1.2, rng):
+            r = rng.uniform(0.5, 0.9)
+            shrub(bm, x, y, r, r * rng.uniform(1.2, 2.2), LI[rng.choice(['leaf_dark', 'leaf_mid', 'leaf_purple'])], rng)
+    pl = G.obj_from_bm(bm, 'Planting', coll, [M[k] for k in LEAVES]); pl.data.shade_smooth()
+
+    # ------------------------------------------------------------------ hedges + boundary trees
+    bm = bmesh.new()
+    hedge(bm, [(-37.5, -6.4), (72, -6.4)], 2.2, 3.0, LI['leaf_mid'], rng)                 # field boundary
+    hedge(bm, [(-37.5, -6.2), (-37.5, 1.5)], 2.2, 3.0, LI['leaf_dark'], rng)              # road frontage (south of gate)
+    hedge(bm, [(-37.5, 7.8), (-37.5, 9.5), (-16.5, 14.6)], 1.2, 1.7, LI['leaf_mid'], rng)   # lane side up to the garage
+    hedge(bm, [(16, 18.6), (72, 18.6)], 1.4, 2.2, LI['leaf_mid'], rng)                    # neighbour, rear garden
+    hedge(bm, [(72, -6.2), (72, 18.6)], 1.8, 2.6, LI['leaf_dark'], rng)                   # garden end
+    G.obj_from_bm(bm, 'Hedges', coll, [M[k] for k in LEAVES]).data.shade_smooth()
+
+    bt = bmesh.new(); bl = bmesh.new()
+    for (x, y, h, cr, k, con) in [(-33.5, -8.5, 13, 4.2, 'leaf_mid', False), (-27, -9.0, 10, 3.6, 'leaf_light', False),
+                                  (-39.5, 2.0, 15, 2.6, 'leaf_dark', True), (-40, -4, 12, 2.2, 'leaf_dark', True),
+                                  (-19, -8.0, 9, 3.4, 'leaf_light', False), (-8, -7.8, 11, 3.8, 'leaf_mid', False),
+                                  (6, -8.0, 10, 3.5, 'leaf_light', False), (18, -7.6, 12, 4.0, 'leaf_mid', False),
+                                  (34, -7.8, 9, 3.2, 'leaf_light', False), (52, -7.5, 11, 3.8, 'leaf_mid', False),
+                                  (66, -7.8, 10, 3.4, 'leaf_light', False),
+                                  (-40, 16, 13, 4.0, 'leaf_mid', False), (-22, 18, 10, 3.6, 'leaf_light', False),
+                                  (46, 12.5, 6, 2.6, 'leaf_light', False), (58, 6.0, 5.5, 2.4, 'leaf_mid', False),
+                                  (63, 15.5, 8, 3.0, 'leaf_mid', False)]:
+        tree(bt, bl, x, y, h, cr, LI[k], rng, conifer=con)
+    G.obj_from_bm(bt, 'Tree_trunks', coll, [M['bark']])
+    G.obj_from_bm(bl, 'Tree_canopies', coll, [M[k] for k in LEAVES]).data.shade_smooth()
+
+    # ------------------------------------------------------------------ gate piers at the drive mouth
+    bm = bmesh.new()
+    for y in (1.0, 8.2):
+        G.add_box(bm, -37.6, y - 0.23, 0, -37.14, y + 0.23, 1.55, 0)
+        G.add_box(bm, -37.68, y - 0.31, 1.55, -37.06, y + 0.31, 1.66, 1)
+    G.obj_from_bm(bm, 'Gate_piers', coll, [M['brick'], M['stone']])
+    # neighbour's hipped outbuilding behind our garage (context; desaturated in the aerial)
+    from . import roof as RF
+    bm = bmesh.new(); G.add_box(bm, -19.5, 16.0, -0.05, -13.5, 21.0, 2.45, 0)
+    G.obj_from_bm(bm, 'Neighbour_garage', coll, [M['brick']])
+    nb = RF.RoofSpec('neighbour', -19.5, 16.0, -13.5, 21.0, eave=2.45, pitch=40, overhang=0.3, thick=0.18)
+    RF.build_roof(nb, dict(M, tile=M['tile_grey']), coll)
+    return dict(drive=drive, island=island)
+
+
+def build_panels(name, spec, s, a, b, n0, n1, mats, coll, pw=1.05, ph=1.75, gap=0.02, lift=0.09):
+    """Rows of PV panels on roof slope s (portrait), spanning u=a..b and inward distance n0..n1."""
+    from . import roof as RF
+    Mf = RF.side_frame(spec, s); t = spec.slope_t(s); ang = math.atan(t)
+    z = lambda n: spec.e + n * t
+    o = Mf @ Vector((a, n0, z(n0)))
+    du = (Mf.to_3x3() @ Vector((1, 0, 0))).normalized()
+    dd = (Mf.to_3x3() @ Vector((0, math.cos(ang), math.sin(ang)))).normalized()
+    dh = (Mf.to_3x3() @ Vector((0, -math.sin(ang), math.cos(ang)))).normalized()
+    F = Matrix(((du.x, dd.x, dh.x, o.x), (du.y, dd.y, dh.y, o.y), (du.z, dd.z, dh.z, o.z), (0, 0, 0, 1)))
+    Lw = b - a; Ld = (n1 - n0) / math.cos(ang)
+    nu = int((Lw + gap) // (pw + gap)); nd = int((Ld + gap) // (ph + gap))
+    u0 = (Lw - nu * (pw + gap) + gap) / 2; d0 = (Ld - nd * (ph + gap) + gap) / 2
+    bm = bmesh.new()
+    for i in range(nu):
+        for j in range(nd):
+            ua = u0 + i * (pw + gap); da = d0 + j * (ph + gap)
+            RF._bx(bm, F, ua, da, lift, ua + pw, da + ph, lift + 0.035, 1)
+            RF._bx(bm, F, ua + 0.02, da + 0.02, lift + 0.035, ua + pw - 0.02, da + ph - 0.02, lift + 0.04, 0)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return G.obj_from_bm(bm, 'Solar_' + name, coll, [mats['solar'], mats['alu']])

@@ -310,7 +310,7 @@ def build_dormer(name, spec, s, a, b, sill, win_h, mats, coll, roof_ob=None, ext
     # cut the roof shell behind the dormer face
     if roof_ob is not None:
         bmc = bmesh.new()
-        _bx(bmc, M, a + 0.10, nf + 0.02, zb + 0.02, b - 0.10, nback - 0.05, zt - 0.03, 0)
+        _bx(bmc, M, a + 0.10, nf + 0.02, zb + 0.02, b - 0.10, nback - 0.05, zt - 0.03, 3)   # slot 3 = ceiling: cut faces line the opening
         bmesh.ops.recalc_face_normals(bmc, faces=bmc.faces)
         me = bpy_mesh_from(bmc, 'cut_' + name)
         import bpy
@@ -346,7 +346,7 @@ def build_rooflight(name, spec, s, a, b, n0, n1, mats, coll, roof_ob=None):
     ob = G.obj_from_bm(bm, 'Rooflight_' + name, coll, [mats['black'], mats['glass']])
     if roof_ob is not None:
         import bpy
-        bmc = bmesh.new(); _bx(bmc, F, fw, fw, -0.6, Wd - fw, L - fw, 0.035, 0)
+        bmc = bmesh.new(); _bx(bmc, F, fw, fw, -0.6, Wd - fw, L - fw, 0.035, 3)
         bmesh.ops.recalc_face_normals(bmc, faces=bmc.faces)
         cob = bpy.data.objects.new('cut_' + name, bpy_mesh_from(bmc, 'cut_' + name)); bpy.context.scene.collection.objects.link(cob)
         G.boolean_diff(roof_ob, [cob])

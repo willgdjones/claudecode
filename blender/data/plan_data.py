@@ -221,7 +221,7 @@ SECOND_OPENINGS = [
 ]
 # dormers: (side, y0, y1) in 2nd-floor px; side 'front' = x small (front elevation), 'rear'
 DORMERS = [('front', 146, 187), ('rear', 146, 187), ('front', 302, 341), ('rear', 302, 341)]
-ROOFLIGHTS_SECOND = [('front', 1406, 216, 1430, 231), ('rear', 1501, 222, 1530, 240)]
+ROOFLIGHTS_SECOND = [('front', 1406, 212, 1430, 236), ('rear', 1501, 222, 1530, 240)]
 
 # ================================================================= GARAGE + STUDIO
 GARAGE_WALLS = [
