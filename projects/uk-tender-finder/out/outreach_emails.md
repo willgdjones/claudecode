@@ -1,7 +1,7 @@
 # Outreach drafts (review before sending)
 
 ## Oakbank Waste Management Ltd.
-**To:** (no public email found: phone +44 1387268160)  
+**To:** info@oakbank.co.uk  
 **Subject:** South Ayrshire Council tender: Treatment and Disposal of Garden Waste (closes 18 January)
 
 ```
@@ -55,7 +55,7 @@ If this isn't for you, just reply "no thanks" and I won't contact you again.
 ```
 
 ## Countrywide Grounds Maintenance Limited
-**To:** (no public email found: phone n/a)  
+**To:** tenders@countrywidegrounds.com  
 **Subject:** 2 open tenders near you that match your public sector work
 
 ```
@@ -168,7 +168,7 @@ If this isn't for you, just reply "no thanks" and I won't contact you again.
 ```
 
 ## Greentech Sportsturf Ltd
-**To:** (no public email found: phone n/a)  
+**To:** info@greentechsportsturf.co.uk  
 **Subject:** Hillhead Housing Association 2000 tender: Grounds Maintenance (Grass Cutting, Pruning, Weed Control) (closes 22 January)
 
 ```
@@ -249,7 +249,7 @@ If this isn't for you, just reply "no thanks" and I won't contact you again.
 ```
 
 ## HEDLYN BUILDING CONTRACTORS LIMITED
-**To:** (no public email found: phone +44 149571555)  
+**To:** info@hedlynbuildingcontractors.co.uk  
 **Subject:** Winchcombe Town Council tender: Public Toilet Refurbishment (closes 20 January)
 
 ```
@@ -329,33 +329,6 @@ Interested? Just reply and I'll send over the tender documents and a quick summa
 If this isn't for you, just reply "no thanks" and I won't contact you again.
 ```
 
-## Andrew Lawford and Sons
-**To:** (no public email found: phone +44 7970644775)  
-**Subject:** Winchcombe Town Council tender: Public Toilet Refurbishment (closes 20 January)
-
-```
-Hi,
-
-I saw that Andrew Lawford and Sons won "Framework Agreement for the Provision of Minor Works of Adaptation in Public and Private Sector Housing and Major Works of Adaptation in Public Sector Housing f", so I thought you'd want to know about a similar contract that's open for bids now:
-
-- Public Toilet Refurbishment (Winchcombe Town Council)
-  What: refurbishment of the Back Lane car park public toilets, works March to May 2027
-  Value: £100,000  |  Deadline: 20 January 2027  |  About 56 miles from you
-  Notice: https://www.contractsfinder.service.gov.uk/Notice/3664974a-e708-459d-bb9f-50c6e15c5cb5
-
-I write public sector bids for trade and service firms. If you'd like to go for it, I'll handle the paperwork: the quality questions, method statements, policies and the pricing schedule (built from your rates). All you'd need to do is a one-hour call with me and a final check before you submit.
-
-No upfront cost. I work on a success fee of 3% of the first year's contract value, payable only if you win. If the bid doesn't win, you pay nothing.
-
-Interested? Just reply and I'll send over the tender documents and a quick summary of what they're asking for.
-
-[Your name]
-[Your trading name]  |  [Your phone]
-[Business address]
-
-If this isn't for you, just reply "no thanks" and I won't contact you again.
-```
-
 ## JON BISHOP CONSTRUCTION LTD
 **To:** (no public email found: phone +44 7775438335)  
 **Subject:** Winchcombe Town Council tender: Public Toilet Refurbishment (closes 20 January)
@@ -396,33 +369,6 @@ I saw that R & J C BATES LTD won "Framework Agreement for the Provision of Minor
   What: refurbishment of the Back Lane car park public toilets, works March to May 2027
   Value: £100,000  |  Deadline: 20 January 2027  |  About 57 miles from you
   Notice: https://www.contractsfinder.service.gov.uk/Notice/3664974a-e708-459d-bb9f-50c6e15c5cb5
-
-I write public sector bids for trade and service firms. If you'd like to go for it, I'll handle the paperwork: the quality questions, method statements, policies and the pricing schedule (built from your rates). All you'd need to do is a one-hour call with me and a final check before you submit.
-
-No upfront cost. I work on a success fee of 3% of the first year's contract value, payable only if you win. If the bid doesn't win, you pay nothing.
-
-Interested? Just reply and I'll send over the tender documents and a quick summary of what they're asking for.
-
-[Your name]
-[Your trading name]  |  [Your phone]
-[Business address]
-
-If this isn't for you, just reply "no thanks" and I won't contact you again.
-```
-
-## The Red Sock Launderette & Cleaning Service Ltd
-**To:** (no public email found: phone n/a)  
-**Subject:** Highlands and Islands Enterprise tender: FCS0134 Cleaning Services- Benbecula (closes 13 January)
-
-```
-Hi,
-
-I saw that The Red Sock Launderette & Cleaning Service Ltd won "Provision of cleaning services for Cairngorms National Park offices in  Grantown on Spey and Ballater for Cairngorms National Park Authority", so I thought you'd want to know about a similar contract that's open for bids now:
-
-- FCS0134 Cleaning Services- Benbecula (Highlands and Islands Enterprise)
-  What: cleaning services for the Highlands and Islands Enterprise premises in Benbecula
-  Value: £35,000  |  Deadline: 13 January 2027  |  About 24 miles from you
-  Notice: https://www.find-tender.service.gov.uk/Notice/119880-2026
 
 I write public sector bids for trade and service firms. If you'd like to go for it, I'll handle the paperwork: the quality questions, method statements, policies and the pricing schedule (built from your rates). All you'd need to do is a one-hour call with me and a final check before you submit.
 
