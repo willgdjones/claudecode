@@ -31,9 +31,11 @@ C_HOUSE = coll('House'); C_GARAGE = coll('Garage_Studio'); C_SITE = coll('Site')
 
 # ---------------------------------------------------------------- exterior finish rules
 def ext_ground(x, y, z, nx, ny):
+    if x > 20.4: return 'alu'                          # garden-room corner posts are grey powder-coat (image-17)
     if x > FRONT_BLOCK_X1 + 0.05: return 'brick'
     return 'render'
 def ext_first(x, y, z, nx, ny):
+    if nx > 0.5 and x > 19.5: return 'brick'          # principal-wing garden gable is brick (image-17/24)
     return 'render'
 def ext_garage(x, y, z, nx, ny):
     return 'brick' if z < 2.2 else 'render'
@@ -67,7 +69,7 @@ ROOFS = [
     RF.RoofSpec('wing_north', *wrect('first', 1016, 91, 1202, 218), eave=5.85, pitch=47),
     RF.RoofSpec('wing_south', *wrect('first', 1007, 248, 1202, 373), eave=5.85, pitch=47),
     RF.RoofSpec('principal', *wrect('first', 1167, 154, 1284, 315), eave=5.85, pitch=45,
-                ends={'xhi': ('halfhip', 7.75)}, gable_mat='render'),
+                ends={'xhi': ('halfhip', 7.75)}, gable_mat='brick'),
     RF.RoofSpec('garage', *wrect('garage', 49, 502, 343, 672), eave=P.GARAGE['eaves'], pitch=P.GARAGE['pitch'],
                 ends={'xlo': ('halfhip', 5.95)}, gable_mat='render'),
 ]
@@ -117,6 +119,7 @@ for j in range(8):
     G.add_box(bm, 4.17, y0_ + 0.02, 8.505, 5.33, y0_ + 1.03, 8.51, 0)
 G.obj_from_bm(bm, 'Solar_main_crown', C_PV, [M['solar'], M['alu']])
 SI.build_panels('principal', RS['principal'], 'ylo', 16.1, 18.9, 0.55, 2.45, M, C_PV)
+SI.build_panels('wing_south', RS['wing_south'], 'ylo', 11.6, 13.6, 0.85, 2.3, M, C_PV, pw=1.75, ph=1.05)   # image-24: two landscape, stacked
 
 # oculus in the road-end gable of the garage
 from mathutils import Matrix as Mx
@@ -150,8 +153,12 @@ G.obj_from_bm(bm, 'Chimney', C_HOUSE, [M['brick'], M['tile']])
 from lib import site as SI
 SITE = SI.build_site(M, C_SITE, k_fp, g_fp)
 bm = bmesh.new()
-G.add_prism(bm, sbox(24.4, 0.5, 31.0, 12.0).difference(sbox(20.25, 4.24, 24.36, 10.9)), -0.02, 0.0, 0)
+# sandstone terrace (image-17/24): flush with the garden room's field-side face, out ~5.5 m beyond it and
+# across to the bed at the foot of the boundary wall; a planted strip along its lawn edge
+PATIO = sbox(20.25, 4.05, 28.6, 17.3).difference(sbox(20.2, 4.24, 24.36, 10.9))
+G.add_prism(bm, PATIO, -0.02, 0.0, 0)
 G.obj_from_bm(bm, 'Patio', C_SITE, [M['patio']])
+SI.patio_beds(M, C_SITE, [sbox(28.65, 2.6, 29.9, 14.8), sbox(20.25, 2.6, 28.6, 4.0)])
 
 # ---------------------------------------------------------------- garden room, porch, rainwater
 from lib import extras as EX
@@ -305,6 +312,9 @@ VIEWS = {
     'cut_second': ((4, -6, 20), (4, 7, 5.75), 30, 8.0),
     'aerial23': ((-42, -22, 34), (-2, 8, 0), 40),
     'garden':  ((30, -4, 2.0), (12, 7, 3), 24),
+    'photo17': ((34.2, 5.0, 1.6), (20.5, 8.7, 3.9), 12.5),
+    'photo24': ((48, -22, 30), (17, 10, 2), 30),
+    'roof24':  ((34, -13, 19), (13, 7, 5), 30),
     'top':     ((12, 4, 60), (12, 4, 0), 30),
 }
 if args.render:

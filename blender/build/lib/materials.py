@@ -184,10 +184,10 @@ def lead():
     return plain('Lead_Grey', (0.16, 0.17, 0.18), 0.6, metal=0.0, noise_bump=0.05, noise_scale=8)
 
 def zinc():
-    return plain('Zinc_Grey', (0.40, 0.43, 0.45), 0.5, metal=0.25)
+    return plain('Zinc_Grey', (0.27, 0.30, 0.32), 0.5, metal=0.2)
 
 def alu_grey():
-    return plain('Alu_Grey', (0.42, 0.47, 0.49), 0.35, metal=0.5)
+    return plain('Alu_Grey', (0.30, 0.34, 0.36), 0.4, metal=0.35)
 
 def black_metal():
     return plain('Metal_Black', (0.03, 0.03, 0.03), 0.4, metal=0.6)
@@ -222,7 +222,37 @@ def paving():
     return m
 
 def patio():
-    return tiles('Patio_Sandstone', (0.72, 0.65, 0.54), 0.6, (0.5, 0.46, 0.4))
+    """Riven Indian sandstone flags (image-17): mixed buff/grey/pink, ~0.9x0.6 m, darker joints."""
+    m, nt = _new('Patio_Sandstone')
+    if nt is None: return m
+    b = _bsdf(nt)
+    oc = nt.nodes.new('ShaderNodeTexCoord').outputs['Object']
+    t = nt.nodes.new('ShaderNodeTexBrick'); t.offset = 0.37; t.offset_frequency = 1; t.squash = 0.65; t.squash_frequency = 3
+    t.inputs['Scale'].default_value = 1.0
+    t.inputs['Brick Width'].default_value = 0.88; t.inputs['Row Height'].default_value = 0.58
+    t.inputs['Mortar Size'].default_value = 0.022; t.inputs['Mortar Smooth'].default_value = 0.3; t.inputs['Bias'].default_value = 0.0
+    t.inputs['Color1'].default_value = (0.36, 0.31, 0.25, 1); t.inputs['Color2'].default_value = (0.58, 0.50, 0.40, 1)
+    t.inputs['Mortar'].default_value = (0.20, 0.18, 0.15, 1)
+    nt.links.new(oc, t.inputs['Vector'])
+    # riven surface: low-frequency mottling (pink/grey) + fine grain bump
+    mot = nt.nodes.new('ShaderNodeTexNoise'); mot.inputs['Scale'].default_value = 2.5; mot.inputs['Detail'].default_value = 6
+    nt.links.new(oc, mot.inputs['Vector'])
+    cr = nt.nodes.new('ShaderNodeValToRGB')
+    cr.color_ramp.elements[0].color = (0.72, 0.78, 0.84, 1); cr.color_ramp.elements[1].color = (1.10, 0.96, 0.86, 1)
+    nt.links.new(mot.outputs['Fac'], cr.inputs[0])
+    mul = nt.nodes.new('ShaderNodeMix'); mul.data_type = 'RGBA'; mul.blend_type = 'MULTIPLY'; mul.inputs['Factor'].default_value = 1.0
+    nt.links.new(_grey_vary(nt, t.outputs['Color'], 1.3, 0.3, oc), mul.inputs[6]); nt.links.new(cr.outputs[0], mul.inputs[7])
+    nt.links.new(mul.outputs[2], b.inputs['Base Color'])
+    b.inputs['Roughness'].default_value = 0.88
+    g = nt.nodes.new('ShaderNodeTexNoise'); g.inputs['Scale'].default_value = 14; g.inputs['Detail'].default_value = 10
+    nt.links.new(oc, g.inputs['Vector'])
+    h = nt.nodes.new('ShaderNodeMath'); h.operation = 'MULTIPLY'
+    nt.links.new(t.outputs['Fac'], h.inputs[0]); nt.links.new(g.outputs['Fac'], h.inputs[1])
+    inv = nt.nodes.new('ShaderNodeMath'); inv.operation = 'SUBTRACT'
+    nt.links.new(g.outputs['Fac'], inv.inputs[0]); nt.links.new(t.outputs['Fac'], inv.inputs[1])
+    _bump(nt, b, inv.outputs[0], 0.5, 0.01)
+    m.diffuse_color = (0.55, 0.49, 0.40, 1)
+    return m
 
 def grass():
     m, nt = _new('Grass')
@@ -234,8 +264,19 @@ def grass():
     fb = nt.nodes.new('ShaderNodeTexNoise'); fb.inputs['Scale'].default_value = 90; nt.links.new(oc, fb.inputs['Vector'])
     _bump(nt, b, fb.outputs['Fac'], 0.5, 0.01)
     cr = nt.nodes.new('ShaderNodeValToRGB')
-    cr.color_ramp.elements[0].color = (0.055, 0.11, 0.025, 1); cr.color_ramp.elements[1].color = (0.15, 0.23, 0.055, 1)
-    nt.links.new(n.outputs['Fac'], cr.inputs[0]); nt.links.new(cr.outputs[0], b.inputs['Base Color'])
+    cr.color_ramp.elements[0].color = (0.035, 0.085, 0.022, 1); cr.color_ramp.elements[1].color = (0.085, 0.165, 0.038, 1)
+    nt.links.new(n.outputs['Fac'], cr.inputs[0])
+    # mowing stripes (image-24): bands ~1.1 m wide running along the garden (x)
+    sep = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(oc, sep.inputs[0])
+    sw = nt.nodes.new('ShaderNodeMath'); sw.operation = 'PINGPONG'; sw.inputs[1].default_value = 1.1
+    nt.links.new(sep.outputs[1], sw.inputs[0])
+    st = nt.nodes.new('ShaderNodeMath'); st.operation = 'GREATER_THAN'; st.inputs[1].default_value = 0.55
+    nt.links.new(sw.outputs[0], st.inputs[0])
+    sm = nt.nodes.new('ShaderNodeMapRange'); sm.inputs['To Min'].default_value = 0.93; sm.inputs['To Max'].default_value = 1.04
+    nt.links.new(st.outputs[0], sm.inputs['Value'])
+    sc = nt.nodes.new('ShaderNodeVectorMath'); sc.operation = 'SCALE'
+    nt.links.new(cr.outputs[0], sc.inputs[0]); nt.links.new(sm.outputs[0], sc.inputs['Scale'])
+    nt.links.new(sc.outputs[0], b.inputs['Base Color'])
     b.inputs['Roughness'].default_value = 0.95
     m.diffuse_color = (0.18, 0.33, 0.06, 1)
     return m
@@ -257,7 +298,7 @@ def all_core():
                 chrome=plain('Chrome', (0.85, 0.86, 0.88), 0.08, metal=1.0),
                 bark=bark(), mulch=mulch(), tarmac=tarmac(), solar=solar(),
                 tile_grey=_tile_grey(),
-                field=plain('Field_Tilled', (0.24, 0.21, 0.17), 0.95, noise_bump=0.8, noise_scale=3, metric=True, vary=0.35),
+                field=plain('Field_Tilled', (0.36, 0.28, 0.18), 0.95, noise_bump=0.8, noise_scale=3, metric=True, vary=0.35),
                 leaf_dark=foliage('Leaf_Dark', (0.035, 0.07, 0.025)), leaf_mid=foliage('Leaf_Mid', (0.07, 0.13, 0.035)),
                 leaf_light=foliage('Leaf_Light', (0.14, 0.22, 0.05)), leaf_gold=foliage('Leaf_Gold', (0.30, 0.27, 0.07)),
                 leaf_grey=foliage('Leaf_Grey', (0.12, 0.14, 0.10)), leaf_purple=foliage('Leaf_Purple', (0.12, 0.05, 0.05)),
