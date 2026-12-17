@@ -107,7 +107,8 @@ for i, (side, x0p, y0p, x1p, y1p) in enumerate(P.ROOFLIGHTS_SECOND):
 # garage / studio dormers on the courtyard slope
 xw = lambda px: P.px_to_world('studio', px, 0)[0]
 for i, (p0, p1) in enumerate(P.STUDIO_DORMERS):
-    RF.build_dormer(f'studio_{i}', RS['garage'], 'ylo', xw(p0), xw(p1), P.GARAGE['studio_floor'] + 0.85, 1.05, M, C_DORM, RO['garage'],
+  for _side in ('ylo', 'yhi'):                                   # symmetrical on both slopes (owner, 2026-12)
+    RF.build_dormer(f'studio_{_side}_{i}', RS['garage'], _side, xw(p0), xw(p1), P.GARAGE['studio_floor'] + 0.85, 1.05, M, C_DORM, RO['garage'],
                     alcove=(P.GARAGE['studio_floor'], 0.70))      # 2018 listing photo: alcoves to the floor, radiator under
 RF.build_rooflight('studio', RS['garage'], 'ylo', -4.35, -3.75, 1.0, 1.9, M, C_DORM, RO['garage'])
 # ---------------------------------------------------------------- studio fit-out (2018 listing photo of the games room)
@@ -118,9 +119,10 @@ ZS = P.GARAGE['studio_floor']; GS = RS['garage']; gx0, gy0, gx1, gy1 = GS.r; KN 
 _dr = [(xw(p0) + 0.10, xw(p1) - 0.10) for (p0, p1) in P.STUDIO_DORMERS]
 bm = bmesh.new()
 _xs = [gx0] + [v for d in sorted(_dr) for v in d] + [gx1]
-for k in range(0, len(_xs), 2):                                       # courtyard knee wall, broken at each dormer
-    if _xs[k + 1] - _xs[k] > 0.02: G.add_box(bm, _xs[k], gy0 + KN, ZS, _xs[k + 1], gy0 + KN + 0.10, ZS + 1.8, 0)
-G.add_box(bm, gx0, gy1 - KN - 0.10, ZS, gx1, gy1 - KN, ZS + 1.8, 0)   # rear knee wall
+for k in range(0, len(_xs), 2):                                       # both knee walls, broken at each dormer
+    if _xs[k + 1] - _xs[k] > 0.02:
+        G.add_box(bm, _xs[k], gy0 + KN, ZS, _xs[k + 1], gy0 + KN + 0.10, ZS + 1.8, 0)
+        G.add_box(bm, _xs[k], gy1 - KN - 0.10, ZS, _xs[k + 1], gy1 - KN, ZS + 1.8, 0)
 G.add_box(bm, gx1 - KN - 0.10, gy0, ZS, gx1 - KN, gy1, ZS + 1.8, 0)   # hipped end knee wall
 G.add_box(bm, gx0, gy0, ZS + 2.40, gx1, gy1, ZS + 2.45, 1)            # flat ceiling strip
 _st = G.obj_from_bm(bm, 'Studio_linings', C_GARAGE, [M['paint'], M['ceiling']])
