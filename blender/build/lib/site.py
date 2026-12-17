@@ -28,14 +28,15 @@ def blob(bm, c, r, mi, rng, sub=2, jitter=0.22):
 
 
 def shrub(bm, x, y, r, h, mi, rng, z0=0.0):
-    """Loose mound: a core plus many small jittered blobs on its surface for a leafy silhouette."""
-    blob(bm, (x, y, z0 + h * 0.42), (r * 0.8, r * 0.8, h * 0.45), mi, rng, sub=2, jitter=0.25)
-    for _ in range(rng.randint(7, 12)):
-        a = rng.uniform(0, 2 * math.pi); e = rng.uniform(0.1, 1.2)
-        px, py = x + r * 0.75 * math.cos(a) * math.cos(e), y + r * 0.75 * math.sin(a) * math.cos(e)
-        pz = z0 + h * 0.42 + h * 0.42 * math.sin(e)
-        rr = r * rng.uniform(0.25, 0.42)
-        blob(bm, (px, py, pz), (rr, rr, rr * rng.uniform(0.8, 1.3)), mi, rng, sub=1, jitter=0.35)
+    """Loose mound: a smaller core plus many leafy clumps on its surface (reads as foliage, not a boulder)."""
+    blob(bm, (x, y, z0 + h * 0.40), (r * 0.7, r * 0.7, h * 0.40), mi, rng, sub=2, jitter=0.25)
+    for _ in range(rng.randint(14, 22)):
+        a = rng.uniform(0, 2 * math.pi); e = rng.uniform(-0.1, 1.35)
+        f = rng.uniform(0.7, 0.95)
+        px, py = x + r * f * math.cos(a) * math.cos(e), y + r * f * math.sin(a) * math.cos(e)
+        pz = z0 + h * 0.40 + h * 0.50 * f * math.sin(e)
+        rr = r * rng.uniform(0.18, 0.30)
+        blob(bm, (px, py, max(pz, z0 + rr * 0.6)), (rr, rr, rr * rng.uniform(0.75, 1.2)), mi, rng, sub=1, jitter=0.4)
 
 
 def grass_tuft(bm, x, y, r, h, mi, rng, z0=0.0):
@@ -46,17 +47,18 @@ def grass_tuft(bm, x, y, r, h, mi, rng, z0=0.0):
 
 
 def hedge(bm, pts, width, height, mi, rng, step=0.7):
-    """Clipped-but-informal hedge: overlapping body blobs plus small surface clumps."""
+    """Informal hedge: a narrower body with many small leafy clumps over its faces and top."""
     line = LineString(pts); L = line.length
     n = max(2, int(L / step))
     for i in range(n + 1):
         p = line.interpolate(L * i / n)
-        h = height * rng.uniform(0.88, 1.06)
-        blob(bm, (p.x, p.y, h * 0.5), (width * 0.5, width * 0.5, h * 0.52), mi, rng, sub=3, jitter=0.12)
-        for _ in range(3):
-            a = rng.uniform(0, 2 * math.pi); zz = rng.uniform(0.25, 1.0) * h
-            rr = width * rng.uniform(0.15, 0.25)
-            blob(bm, (p.x + width * 0.45 * math.cos(a), p.y + width * 0.45 * math.sin(a), zz), (rr, rr, rr), mi, rng, sub=1, jitter=0.3)
+        h = height * rng.uniform(0.85, 1.08)
+        blob(bm, (p.x, p.y, h * 0.48), (width * 0.40, width * 0.40, h * 0.48), mi, rng, sub=2, jitter=0.15)
+        for _ in range(9):
+            a = rng.uniform(0, 2 * math.pi); t = rng.uniform(0.1, 1.0)
+            zz = t * h; reach = width * (0.42 if t < 0.85 else 0.25)
+            rr = width * rng.uniform(0.10, 0.18)
+            blob(bm, (p.x + reach * math.cos(a), p.y + reach * math.sin(a), zz), (rr, rr, rr * rng.uniform(0.8, 1.2)), mi, rng, sub=1, jitter=0.4)
 
 
 def tree(bm_t, bm_l, x, y, h, cr, mi, rng, conifer=False, trunk_mi=0):
@@ -113,12 +115,13 @@ def build_site(M, coll, garage_fp, house_fp, seed=7):
     G.obj_from_bm(bm, 'Lane', coll, [M['tarmac']])
 
     # ------------------------------------------------------------------ drive: forecourt + sweep round the island
-    island = ellipse(-16.0, 4.4, 6.6, 2.9, -12)
-    court = Polygon([(-23.0, -4.4), (0.3, -4.4), (0.3, 0.0), (0.0, 0.0), (0.0, 14.3), (-2.19, 14.3), (-2.19, 8.37),
-                     (-23.0, 8.37)])
+    island = ellipse(-17.0, 4.8, 7.4, 3.4, -12)          # image-00: the island fills the left of the view
+    court = Polygon([(-37.2, -4.4), (0.3, -4.4), (0.3, 0.0), (0.0, 0.0), (0.0, 14.3), (-2.19, 14.3), (-2.19, 8.37),
+                     (-37.2, 8.37)])      # image-00: block paving wall to wall across the frontage
     sweep = LineString([(-14, -1.0), (-22, -0.6), (-27.0, 1.2), (-31.0, 4.0), (-37.2, 4.8)]).buffer(3.6, 24)
     drive = unary_union([court, sweep]).difference(island.buffer(0.15)).difference(garage_fp).difference(house_fp)
     drive = drive.intersection(sbox(-37.2, -5.0, 1.5, 16))
+    drive = drive.difference(Polygon([(-37.0, -5.0), (-29.0, -5.0), (-33.5, -1.2)]).buffer(0.05))
     bm = bmesh.new(); G.add_prism(bm, drive, -0.03, 0.0, 0)
     G.obj_from_bm(bm, 'Driveway', coll, [M['paving']])
     # brick-on-edge edging round the drive
@@ -140,13 +143,15 @@ def build_site(M, coll, garage_fp, house_fp, seed=7):
 
     bm = bmesh.new()
     pal_island = ['leaf_mid', 'leaf_light', 'leaf_gold', 'leaf_grey', 'leaf_purple', 'leaf_dark', 'leaf_bloom', 'leaf_light']
-    for (x, y) in scatter(island.buffer(-0.3), 0.85, rng):
+    for (x, y) in scatter(island.buffer(-0.3), 0.8, rng):
         k = rng.choice(pal_island)
-        if k == 'leaf_gold' and rng.random() < 0.7:
-            grass_tuft(bm, x, y, rng.uniform(0.45, 0.75), rng.uniform(0.7, 1.2), LI[k], rng)
+        edge = min(1.0, island.exterior.distance(Point(x, y)) / 2.2)        # 0 at the kerb .. 1 inside
+        sc = 0.45 + 0.75 * edge
+        if k == 'leaf_gold' or (k == 'leaf_light' and rng.random() < 0.3):
+            grass_tuft(bm, x, y, rng.uniform(0.4, 0.65), rng.uniform(0.6, 1.1) * sc, LI['leaf_gold'], rng)
         else:
-            r = rng.uniform(0.45, 0.85)
-            shrub(bm, x, y, r, r * rng.uniform(1.0, 1.9), LI[k], rng)
+            r = rng.uniform(0.4, 0.75) * (0.7 + 0.3 * edge)
+            shrub(bm, x, y, r, r * rng.uniform(0.9, 1.7) * sc, LI[k], rng)
     # a small tree in the island (multi-stem)
     for b in beds[1:3]:
         for (x, y) in scatter(b.buffer(-0.25), 0.8, rng):
@@ -200,7 +205,7 @@ def build_site(M, coll, garage_fp, house_fp, seed=7):
     bm = bmesh.new(); G.add_box(bm, -19.5, 16.0, -0.05, -13.5, 21.0, 2.45, 0)
     G.obj_from_bm(bm, 'Neighbour_garage', coll, [M['brick']])
     nb = RF.RoofSpec('neighbour', -19.5, 16.0, -13.5, 21.0, eave=2.45, pitch=40, overhang=0.3, thick=0.18)
-    RF.build_roof(nb, dict(M, tile=M['tile_grey']), coll)
+    RF.build_roof(nb, M, coll)                      # image-00: same brown plain tile as ours
     boundary_wall(M, coll, rng)
     for (x0, y0, hand) in ((-2.0, 21.5, 1), (-1.0, 37.5, 1)):
         neighbour_house(M, coll, x0, y0, rng, 'NB%d' % int(y0))

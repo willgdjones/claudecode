@@ -213,8 +213,8 @@ def paving():
     t = nt.nodes.new('ShaderNodeTexBrick'); t.offset = 0.5; t.inputs['Scale'].default_value = 1.0
     t.inputs['Brick Width'].default_value = 0.2; t.inputs['Row Height'].default_value = 0.1
     t.inputs['Mortar Size'].default_value = 0.004
-    t.inputs['Color1'].default_value = (0.24, 0.165, 0.10, 1); t.inputs['Color2'].default_value = (0.37, 0.285, 0.18, 1)
-    t.inputs['Mortar'].default_value = (0.36, 0.32, 0.25, 1)
+    t.inputs['Color1'].default_value = (0.085, 0.055, 0.035, 1); t.inputs['Color2'].default_value = (0.16, 0.105, 0.068, 1)
+    t.inputs['Mortar'].default_value = (0.30, 0.27, 0.21, 1)
     nt.links.new(tc.outputs['Object'], t.inputs['Vector'])
     nt.links.new(_grey_vary(nt, t.outputs['Color'], 0.6, 0.35), b.inputs['Base Color'])
     b.inputs['Roughness'].default_value = 0.9
@@ -326,7 +326,7 @@ def foliage(name, rgb, clump=14.0):
     nt.links.new(oc, n.inputs['Vector'])
     add = nt.nodes.new('ShaderNodeMath'); add.operation = 'ADD'
     nt.links.new(v.outputs['Distance'], add.inputs[0]); nt.links.new(n.outputs['Fac'], add.inputs[1])
-    _bump(nt, b, add.outputs[0], 1.0, 0.04)
+    _bump(nt, b, add.outputs[0], 0.6, 0.02)
     # translucency: mix in a translucent BSDF
     out = nt.nodes['Material Output']
     tr = nt.nodes.new('ShaderNodeBsdfTranslucent'); tr.inputs['Color'].default_value = (rgb[0] * 0.8, rgb[1] * 1.1, rgb[2] * 0.5, 1)
