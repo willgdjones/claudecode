@@ -107,8 +107,32 @@ for i, (side, x0p, y0p, x1p, y1p) in enumerate(P.ROOFLIGHTS_SECOND):
 # garage / studio dormers on the courtyard slope
 xw = lambda px: P.px_to_world('studio', px, 0)[0]
 for i, (p0, p1) in enumerate(P.STUDIO_DORMERS):
-    RF.build_dormer(f'studio_{i}', RS['garage'], 'ylo', xw(p0), xw(p1), P.GARAGE['studio_floor'] + 0.62, 0.95, M, C_DORM, RO['garage'])
+    RF.build_dormer(f'studio_{i}', RS['garage'], 'ylo', xw(p0), xw(p1), P.GARAGE['studio_floor'] + 0.85, 1.05, M, C_DORM, RO['garage'],
+                    alcove=(P.GARAGE['studio_floor'], 0.70))      # 2018 listing photo: alcoves to the floor, radiator under
 RF.build_rooflight('studio', RS['garage'], 'ylo', -4.35, -3.75, 1.0, 1.9, M, C_DORM, RO['garage'])
+# ---------------------------------------------------------------- studio fit-out (2018 listing photo of the games room)
+# ~1 m knee walls, plastered slopes, a flat ceiling strip at 2.4 m, pale oak laminate and two pendants
+from lib import interior as IN
+from shapely.geometry import box as sbox
+ZS = P.GARAGE['studio_floor']; GS = RS['garage']; gx0, gy0, gx1, gy1 = GS.r; KN = 0.60
+_dr = [(xw(p0) + 0.10, xw(p1) - 0.10) for (p0, p1) in P.STUDIO_DORMERS]
+bm = bmesh.new()
+_xs = [gx0] + [v for d in sorted(_dr) for v in d] + [gx1]
+for k in range(0, len(_xs), 2):                                       # courtyard knee wall, broken at each dormer
+    if _xs[k + 1] - _xs[k] > 0.02: G.add_box(bm, _xs[k], gy0 + KN, ZS, _xs[k + 1], gy0 + KN + 0.10, ZS + 1.8, 0)
+G.add_box(bm, gx0, gy1 - KN - 0.10, ZS, gx1, gy1 - KN, ZS + 1.8, 0)   # rear knee wall
+G.add_box(bm, gx1 - KN - 0.10, gy0, ZS, gx1 - KN, gy1, ZS + 1.8, 0)   # hipped end knee wall
+G.add_box(bm, gx0, gy0, ZS + 2.40, gx1, gy1, ZS + 2.45, 1)            # flat ceiling strip
+_st = G.obj_from_bm(bm, 'Studio_linings', C_GARAGE, [M['paint'], M['ceiling']])
+G.boolean_diff(_st, [RF.solid_mesh(RF.inner_spec(GS), ZS - 0.5, 'clip_studio', bpy.context.scene.collection)], op='INTERSECT')
+M['oak_pale'] = MAT.oak_floor('Floor_Oak_Pale', along='x')            # washed light laminate, not oiled oak
+_t = [n for n in M['oak_pale'].node_tree.nodes if n.type == 'TEX_BRICK'][0]
+_t.inputs['Color1'].default_value = (0.50, 0.39, 0.285, 1); _t.inputs['Color2'].default_value = (0.60, 0.47, 0.345, 1)
+_t.inputs['Mortar'].default_value = (0.36, 0.28, 0.20, 1)
+bm = bmesh.new(); G.add_prism(bm, sbox(gx0 + 0.15, gy0 + KN + 0.10, gx1 - KN - 0.10, gy1 - KN - 0.10), ZS - 0.003, ZS + 0.012, 0)
+G.obj_from_bm(bm, 'Studio_floor', C_GARAGE, [M['oak_pale']])
+for _px in (-9.6, -6.4):
+    IN.pendant(_px, (gy0 + gy1) / 2, ZS + 2.40, M, C_GARAGE, f'Pendant_studio_{_px}', drop=0.45, r=0.07)
 
 # solar PV (image-23 aerial): a run along the rear edge of the main roof's flat crown, and an array on the
 # principal bedroom roof's field-side slope
