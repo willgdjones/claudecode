@@ -172,6 +172,7 @@ FIRST_WALLS = [
 
 FIRST_OPENINGS = [
     dict(id='f_bed4_front', at=('v', 749, 93, 142), kind='window', sill=0.55, head=2.28, src='photo'),
+    dict(id='f_bed4_north', at=('h', 55, 779, 808), kind='window', sill=0.75, head=2.28, src='listing image-15 / pano 39'),
     dict(id='f_ens_front', at=('v', 749, 207, 222), kind='window', sill=1.05, head=2.15, src='photo'),
     dict(id='f_bed2_w1', at=('v', 749, 317, 347), kind='window', sill=0.55, head=2.28),
     dict(id='f_bed2_w2', at=('v', 749, 381, 411), kind='window', sill=0.55, head=2.28),
@@ -313,6 +314,7 @@ FIXTURES = {
         ('wardrobe', (1115, 97, 1130, 187), 'w', {}), ('wardrobe', (1182, 97, 1196, 156), 'e', {}),
         ('wardrobe', (1130, 97, 1182, 112), 'n', {}),
         ('wardrobe', (752, 242, 767, 278), 'w', {}), ('wardrobe', (822, 242, 837, 278), 'e', {}),
+        ('wardrobe', (752, 58, 768, 74), 'n', {}), ('wardrobe', (818, 58, 876, 74), 'n', {}),   # bedroom 4 fitted (image-15)
     ],
     'second': [
         ('basin', (1466, 201, 1482, 217), 'n', {}), ('wc', (1500, 201, 1513, 222), 'n', {}),

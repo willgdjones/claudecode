@@ -141,7 +141,7 @@ def oak_floor(name='Floor_Oak', light=1.0, along='y'):
     m.diffuse_color = (0.55, 0.32, 0.13, 1)
     return m
 
-def carpet(name='Carpet', rgb=(0.66, 0.59, 0.48)):
+def carpet(name='Carpet', rgb=(0.60, 0.555, 0.49)):
     return plain(name, rgb, 0.98, noise_bump=0.5, noise_scale=400)
 
 def tiles(name='Tile_Porcelain', rgb=(0.82, 0.81, 0.78), size=0.6, grout=(0.6, 0.6, 0.58)):
